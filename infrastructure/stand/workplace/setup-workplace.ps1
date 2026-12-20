@@ -40,6 +40,21 @@ if (Test-Path $LocalStandKey) {
 }
 [IO.File]::WriteAllText((Join-Path $sshDir 'config'), ($cfg -join "`n") + "`n", $utf8)
 
+# --- Отдельный ssh-конфиг для VS Code Remote-SSH ------------------------------
+# На Windows Server 2016 стоит OpenSSH 8.0: Remote-SSH через него зависает при установке
+# сервера. Поэтому VS Code использует ssh из Git (OpenSSH 10.x). Он (MSYS) не понимает
+# кириллицу в профиле «Администратор», поэтому ключ и known_hosts лежат по ASCII-пути.
+$vsSsh = 'C:\DevOpsStand\ssh'
+$gitSsh = Join-Path $env:ProgramFiles 'Git\usr\bin\ssh.exe'
+New-Item -ItemType Directory -Force $vsSsh | Out-Null
+Copy-Item $key, "$key.pub" $vsSsh -Force
+& icacls.exe $vsSsh /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' 'SYSTEM:(OI)(CI)F' | Out-Null
+$vsCfg = @('# VS Code Remote-SSH config (ASCII paths for Git OpenSSH)', 'Host *',
+           '    UserKnownHostsFile C:/DevOpsStand/ssh/known_hosts', '') +
+         ($cfg | Select-Object -Skip 1 | ForEach-Object {
+             $_.Replace('~/.ssh/id_ed25519', 'C:/DevOpsStand/ssh/id_ed25519').Replace($LocalStandKey, $LocalStandKey.Replace('\', '/')) })
+[IO.File]::WriteAllText((Join-Path $vsSsh 'config'), ($vsCfg -join "`n") + "`n", $utf8)
+
 # --- VS Code: язык, настройки, расширения -----------------------------------
 $code = Join-Path $env:ProgramFiles 'Microsoft VS Code\bin\code.cmd'
 if (-not (Test-Path $code)) { throw 'VS Code не установлен (нужна системная установка в Program Files)' }
@@ -62,7 +77,10 @@ $platforms = [ordered]@{}; foreach ($h in $Stands.Keys) { $platforms[$h] = 'linu
 $settings = [ordered]@{
     'remote.SSH.remotePlatform'      = $platforms
     'remote.SSH.defaultExtensions'   = $remote
-    'remote.SSH.useLocalServer'      = $false
+    'remote.SSH.useLocalServer'      = $true    # без терминала: ConPTY на Server 2016 не работает
+    'remote.SSH.path'                = $gitSsh
+    'remote.SSH.configFile'          = Join-Path $vsSsh 'config'
+    'terminal.integrated.windowsUseConptyDll' = $true
     'remote.SSH.connectTimeout'      = 60
     'security.workspace.trust.enabled' = $false
     'telemetry.telemetryLevel'       = 'off'
