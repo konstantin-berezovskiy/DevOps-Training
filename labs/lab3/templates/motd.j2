@@ -1,0 +1,7 @@
+==============================================================
+ {{ course_name }}
+ Узел:   {{ inventory_hostname }} ({{ ansible_facts['default_ipv4']['address'] }})
+ Группы: {{ group_names | join(', ') }}
+ ОС:     {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
+ Управляется Ansible: ручные изменения будут перезаписаны
+==============================================================

@@ -1,0 +1,7 @@
+eshop_image: eshopweb
+eshop_tag: "1.0"
+eshop_archive: "files/{{ eshop_image }}.tar.gz"   # создаётся на workstation командой docker save
+eshop_container_port: 8080
+eshop_env:
+  UseOnlyInMemoryDatabase: "true"
+  ASPNETCORE_ENVIRONMENT: Development

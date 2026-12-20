@@ -1,0 +1,3 @@
+- name: Загрузить образ в Docker
+  community.docker.docker_image_load:
+    path: "/opt/eshop/{{ eshop_image }}.tar.gz"

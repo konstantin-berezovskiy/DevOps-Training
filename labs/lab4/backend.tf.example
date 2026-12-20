@@ -1,0 +1,11 @@
+# Задание 5: удалённое состояние в Azure Storage.
+# Переименуйте в backend.tf, подставьте имя учётной записи хранения и выполните terraform init -migrate-state
+terraform {
+  backend "azurerm" {
+    resource_group_name  = "<LAB_RESOURCE_GROUP>"
+    storage_account_name = "<имя учётной записи>"
+    container_name       = "tfstate"
+    key                  = "lab4.terraform.tfstate"
+    use_msi              = true
+  }
+}

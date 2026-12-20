@@ -1,0 +1,3 @@
+# Пользователи, которым разрешено работать с Docker без sudo
+docker_users:
+  - "{{ ansible_user }}"

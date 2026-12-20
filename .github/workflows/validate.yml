@@ -1,0 +1,18 @@
+name: Validate workspace
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  workspace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate structure
+        shell: pwsh
+        run: ./automation/validate-workspace.ps1

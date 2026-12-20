@@ -1,0 +1,27 @@
+# Управляется Ansible (templates/nginx-site.conf.j2)
+server {
+    listen 80 default_server;
+    root /var/www/html;
+    index index.html;
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
+{% if eshop_proxy %}
+
+# Обратный прокси на eShopOnWeb (задание 4)
+upstream eshop {
+{% for host in groups['app'] %}
+    server {{ hostvars[host]['ansible_host'] }}:{{ eshop_port }};
+{% endfor %}
+}
+
+server {
+    listen {{ nginx_proxy_port }};
+    location / {
+        proxy_pass http://eshop;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+{% endif %}

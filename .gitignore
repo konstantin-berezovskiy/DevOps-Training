@@ -1,0 +1,37 @@
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfplan
+
+# Ansible
+*.retry
+
+# Generated content
+presentations/output/
+build/
+dist/
+
+# Editors and operating systems
+.vscode/*.local.json
+.DS_Store
+Thumbs.db
+
+# Logs and caches
+*.log
+.cache/
+
+# Course stand: access cards, generated keys, local workspaces
+infrastructure/stand/azcli/out*/
+infrastructure/stand/**/out/
+*.local.code-workspace
+courseware/labs-site/site/
+__pycache__/

@@ -1,0 +1,42 @@
+site_name: "DevOps для инженеров. Базовый уровень — лабораторные работы"
+site_description: Лабораторные работы курса «DevOps для инженеров. Базовый уровень» (40 ак. ч.)
+docs_dir: docs
+theme:
+  name: material
+  language: ru
+  features:
+    - content.code.copy
+    - content.tabs.link
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: teal
+      toggle: { icon: material/weather-night, name: Тёмная тема }
+    - scheme: slate
+      primary: indigo
+      accent: teal
+      toggle: { icon: material/weather-sunny, name: Светлая тема }
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight: { anchor_linenums: true }
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed: { alternate_style: true }
+  - pymdownx.tasklist: { custom_checkbox: true }
+  - attr_list
+  - md_in_html
+  - tables
+  - toc: { permalink: true }
+nav:
+  - Начало: index.md
+  - Стенд и подключение: stand.md
+  - Лабораторные работы:
+      - "ЛР 1. Docker": labs/lab1.md
+      - "ЛР 2. Kubernetes": labs/lab2.md
+      - "ЛР 3. Ansible": labs/lab3.md
+      - "ЛР 4. Terraform": labs/lab4.md

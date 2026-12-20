@@ -1,0 +1,4 @@
+# Скопируйте в terraform.tfvars. resource_group_name можно не задавать:
+#   export TF_VAR_resource_group_name=$LAB_RESOURCE_GROUP
+prefix       = "lab4"
+allowed_cidr = "203.0.113.10/32"   # curl -s https://api.ipify.org

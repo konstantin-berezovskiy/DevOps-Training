@@ -1,0 +1,13 @@
+# Задание 4: полная конфигурация — базовая настройка, Docker и eShop на app, nginx-прокси на web
+- name: Базовая настройка
+  ansible.builtin.import_playbook: base.yml
+
+- name: Docker и eShopOnWeb на узлах приложения
+  hosts: app
+  become: true
+  roles:
+    - docker
+    - eshop
+
+- name: Веб-сервер и прокси
+  ansible.builtin.import_playbook: web.yml

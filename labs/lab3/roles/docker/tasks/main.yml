@@ -1,0 +1,28 @@
+- name: Установить Docker Engine и Python SDK для модулей community.docker
+  ansible.builtin.apt:
+    name:
+      - docker.io
+      - python3-docker
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Служба docker запущена и включена
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Пользователи в группе docker
+  ansible.builtin.user:
+    name: "{{ item }}"
+    groups: docker
+    append: true
+  loop: "{{ docker_users }}"
+
+- name: Настройки демона Docker
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    content: "{{ {'log-driver': 'json-file', 'log-opts': {'max-size': '10m', 'max-file': '3'}} | to_nice_json }}"
+    mode: "0644"
+  notify: Перезапустить docker

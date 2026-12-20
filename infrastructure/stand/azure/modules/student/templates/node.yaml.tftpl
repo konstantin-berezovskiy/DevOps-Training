@@ -1,0 +1,8 @@
+#cloud-config
+write_files:
+  - path: /opt/devops-course/install-node.sh
+    permissions: "0755"
+    encoding: b64
+    content: ${base64encode(script)}
+runcmd:
+  - [bash, -c, "/opt/devops-course/install-node.sh ${user} > /var/log/devops-course-install.log 2>&1"]

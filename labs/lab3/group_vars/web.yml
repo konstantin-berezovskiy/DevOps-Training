@@ -1,0 +1,5 @@
+# Переменные группы web
+nginx_site_title: "Учебный веб-сервер"
+nginx_proxy_port: 8080
+# В задании 4 включите прокси на eShop: true
+eshop_proxy: true

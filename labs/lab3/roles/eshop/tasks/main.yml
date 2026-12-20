@@ -1,0 +1,34 @@
+- name: Каталог для образов
+  ansible.builtin.file:
+    path: /opt/eshop
+    state: directory
+    mode: "0755"
+
+- name: Скопировать архив образа на узел
+  ansible.builtin.copy:
+    src: "{{ eshop_archive }}"
+    dest: "/opt/eshop/{{ eshop_image }}.tar.gz"
+    mode: "0644"
+  notify: Загрузить образ в Docker
+
+- name: Загрузить новый образ до запуска контейнера
+  ansible.builtin.meta: flush_handlers
+
+- name: Контейнер витрины eShopOnWeb
+  community.docker.docker_container:
+    name: eshop-web
+    image: "{{ eshop_image }}:{{ eshop_tag }}"
+    state: started
+    restart_policy: unless-stopped
+    published_ports:
+      - "{{ eshop_port }}:{{ eshop_container_port }}"
+    env: "{{ eshop_env }}"
+
+- name: Дождаться, пока приложение начнёт отвечать
+  ansible.builtin.uri:
+    url: "http://localhost:{{ eshop_port }}/"
+    status_code: 200
+  register: eshop_page
+  retries: 20
+  delay: 3
+  until: eshop_page.status == 200

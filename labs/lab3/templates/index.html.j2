@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>{{ nginx_site_title }}</title></head>
+<body style="font-family:sans-serif;padding:2em">
+  <h1>{{ nginx_site_title }}</h1>
+  <p>Узел: <b>{{ inventory_hostname }}</b>, IP {{ ansible_facts['default_ipv4']['address'] }}</p>
+  <p>ОС: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }},
+     ядер CPU: {{ ansible_facts['processor_vcpus'] }}, ОЗУ: {{ ansible_facts['memtotal_mb'] }} МБ</p>
+  <h2>Узлы приложения</h2>
+  <ul>
+{% for host in groups['app'] %}
+    <li>{{ host }} — {{ hostvars[host]['ansible_host'] }}</li>
+{% endfor %}
+  </ul>
+  <p><small>Страница создана Ansible {{ ansible_date_time.date }}</small></p>
+</body>
+</html>

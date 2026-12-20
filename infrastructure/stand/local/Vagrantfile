@@ -1,0 +1,87 @@
+# -*- mode: ruby -*-
+# Локальный стенд курса «DevOps для инженеров. Базовый уровень»
+# workstation (Docker, Minikube, Ansible, Terraform) + node1, node2 (узлы для Ansible)
+#
+#   vagrant up                       # VirtualBox (по умолчанию)
+#   vagrant up --provider=hyperv     # Hyper-V (Windows, PowerShell от администратора)
+#   vagrant ssh workstation
+#
+# Слабый ПК (< 16 ГБ ОЗУ): NODE_COUNT=1 WS_MEMORY=6144 vagrant up
+
+BOX        = ENV.fetch("BOX", "bento/ubuntu-24.04")
+NODE_COUNT = ENV.fetch("NODE_COUNT", "2").to_i
+WS_CPUS    = ENV.fetch("WS_CPUS", "4").to_i
+WS_MEMORY  = ENV.fetch("WS_MEMORY", "8192").to_i
+NODE_MEM   = ENV.fetch("NODE_MEMORY", "1024").to_i
+NET        = "192.168.56"
+USER_NAME  = "vagrant"
+
+Vagrant.configure("2") do |config|
+  config.vm.box = BOX
+  # Hyper-V: коммутатор LabNAT, созданный setup-hyperv-host.ps1
+  config.vm.network "public_network", bridge: ENV.fetch("HYPERV_SWITCH", "LabNAT") if ARGV.include?("--provider=hyperv") || ENV["VAGRANT_DEFAULT_PROVIDER"] == "hyperv"
+  config.vm.provider("hyperv") { |hv| hv.linked_clone = true; hv.vm_integration_services = { guest_service_interface: true } }
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+  # Скрипты установки копируются в VM (rsync на Windows-хосте не нужен)
+  config.vm.provision "file", source: "../scripts", destination: "/tmp/devops-course"
+  config.vm.provision "shell", inline: "rm -rf /opt/devops-course && mv /tmp/devops-course /opt/devops-course"
+
+  # Общий ключ, которым workstation заходит на узлы (создаётся при первом vagrant up)
+  key = File.join(__dir__, ".keys", "id_ed25519")
+  unless File.exist?(key)
+    Dir.mkdir(File.dirname(key)) unless Dir.exist?(File.dirname(key))
+    system("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "devops-course", "-f", key) or
+      abort("Нужен ssh-keygen (входит в OpenSSH Client для Windows 10/11)")
+  end
+  pub = File.read("#{key}.pub").strip
+
+  hosts = (1..NODE_COUNT).map { |i| "#{NET}.#{10 + i} node#{i}" }.join("\n")
+
+  (1..NODE_COUNT).each do |i|
+    config.vm.define "node#{i}" do |n|
+      n.vm.hostname = "node#{i}"
+      n.vm.network "private_network", ip: "#{NET}.#{10 + i}"
+      n.vm.provider("virtualbox") { |vb| vb.memory = NODE_MEM; vb.cpus = 1 }
+      n.vm.provider("hyperv")     { |hv| hv.memory = NODE_MEM; hv.cpus = 1; hv.mac = "00155D38010#{i}" }
+      n.vm.provision "shell", inline: <<~SH
+        bash /opt/devops-course/install-node.sh #{USER_NAME}
+        grep -q devops-course ~#{USER_NAME}/.ssh/authorized_keys || echo '#{pub}' >> ~#{USER_NAME}/.ssh/authorized_keys
+      SH
+    end
+  end
+
+  config.vm.define "workstation", primary: true do |ws|
+    ws.vm.hostname = "workstation"
+    ws.vm.network "private_network", ip: "#{NET}.10"
+    ws.vm.network "forwarded_port", guest: 5106, host: 5106   # eShop Web
+    ws.vm.network "forwarded_port", guest: 5200, host: 5200   # eShop PublicApi
+    ws.vm.network "forwarded_port", guest: 8080, host: 8080
+    ws.vm.provider("virtualbox") do |vb|
+      vb.memory = WS_MEMORY; vb.cpus = WS_CPUS
+      vb.customize ["modifyvm", :id, "--nested-hw-virt", "on"]
+    end
+    # Фиксированный MAC: DHCP-резервирование 192.168.56.10 (setup-hyperv-host.ps1)
+    ws.vm.provider("hyperv") { |hv| hv.memory = WS_MEMORY; hv.cpus = WS_CPUS; hv.mac = "00155D380100" }
+    ws.vm.disk :disk, size: "64GB", primary: true
+
+    ws.vm.provision "file", source: key, destination: "/home/#{USER_NAME}/.ssh/id_ed25519"
+    ws.vm.provision "shell", inline: <<~SH
+      set -e
+      bash /opt/devops-course/install-workstation.sh #{USER_NAME}
+      chmod 600 ~#{USER_NAME}/.ssh/id_ed25519
+      echo '#{pub}' > ~#{USER_NAME}/.ssh/id_ed25519.pub
+      printf 'Host node* #{NET}.*\\n  StrictHostKeyChecking accept-new\\n' > ~#{USER_NAME}/.ssh/config
+      grep -q node1 /etc/hosts || echo '#{hosts}' >> /etc/hosts
+      mkdir -p ~#{USER_NAME}/labs/lab3
+      {
+        echo '[web]'
+        for i in $(seq 1 #{NODE_COUNT}); do echo "node$i ansible_host=#{NET}.$((10+i))"; done
+        echo; echo '[all:vars]'
+        echo 'ansible_user=#{USER_NAME}'
+        echo 'ansible_ssh_private_key_file=~/.ssh/id_ed25519'
+        echo 'ansible_python_interpreter=/usr/bin/python3'
+      } > ~#{USER_NAME}/labs/lab3/inventory.ini
+      chown -R #{USER_NAME}:#{USER_NAME} ~#{USER_NAME}
+    SH
+  end
+end

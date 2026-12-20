@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: eshop
+  labels:
+    app: eshop
+    component: web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: eshop
+      component: web
+  template:
+    metadata:
+      labels:
+        app: eshop
+        component: web
+    spec:
+      containers:
+        - name: web
+          image: eshopweb:1.0
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: eshop-config
+          readinessProbe:
+            tcpSocket: { port: 8080 }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: "1", memory: 768Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: eshop
+spec:
+  type: NodePort
+  selector:
+    app: eshop
+    component: web
+  ports:
+    - port: 80
+      targetPort: 8080
+      nodePort: 30106

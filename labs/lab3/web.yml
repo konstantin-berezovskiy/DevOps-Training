@@ -1,0 +1,41 @@
+# Задание 3: веб-сервер nginx на группе web
+- name: Веб-сервер nginx
+  hosts: web
+  become: true
+
+  tasks:
+    - name: Установить nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Стартовая страница из шаблона
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: /var/www/html/index.html
+        mode: "0644"
+
+    - name: Конфигурация сайта
+      ansible.builtin.template:
+        src: templates/nginx-site.conf.j2
+        dest: /etc/nginx/sites-available/default
+        mode: "0644"
+      notify: Перезагрузить nginx
+
+    - name: Проверить синтаксис конфигурации nginx
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+    - name: Служба nginx запущена и включена
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Перезагрузить nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded

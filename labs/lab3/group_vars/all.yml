@@ -1,0 +1,10 @@
+# Переменные для всех узлов
+timezone: Europe/Moscow
+base_packages:
+  - htop
+  - curl
+  - tree
+  - chrony
+admin_user: devops
+course_name: "DevOps для инженеров. Базовый уровень"
+eshop_port: 5106

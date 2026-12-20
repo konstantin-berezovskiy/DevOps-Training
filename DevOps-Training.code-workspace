@@ -1,0 +1,85 @@
+{
+  "folders": [
+    {
+      "name": "Лабораторные работы (описания)",
+      "path": "courseware/labs-site/docs"
+    },
+    {
+      "name": "Лабораторные работы (файлы и решения)",
+      "path": "labs"
+    },
+    {
+      "name": "Courseware",
+      "path": "courseware"
+    },
+    {
+      "name": "Presentations",
+      "path": "presentations"
+    },
+    {
+      "name": "Infrastructure",
+      "path": "infrastructure"
+    },
+    {
+      "name": "Automation",
+      "path": "automation"
+    },
+    {
+      "name": "Instructor",
+      "path": "instructor"
+    },
+    {
+      "name": "Assets",
+      "path": "assets"
+    }
+  ],
+  "settings": {
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true,
+    "editor.formatOnSave": true,
+    "markdown.validate.enabled": true,
+    "powershell.codeFormatting.preset": "OTBS",
+    "terraform.languageServer.enable": true,
+    "workbench.startupEditor": "readme",
+    "markdown.preview.breaks": true,
+    "files.associations": {
+      "**/labs/lab3/**/*.yml": "ansible",
+      "*.tftpl": "terraform"
+    }
+  },
+  "extensions": {
+    "recommendations": [
+      "ms-ceintl.vscode-language-pack-ru",
+      "ms-vscode-remote.remote-ssh",
+      "ms-vscode.remote-explorer",
+      "ms-azuretools.vscode-containers",
+      "ms-kubernetes-tools.vscode-kubernetes-tools",
+      "redhat.vscode-yaml",
+      "redhat.ansible",
+      "hashicorp.terraform",
+      "ms-python.python",
+      "ms-vscode.powershell",
+      "ms-vscode.azurecli",
+      "davidanson.vscode-markdownlint",
+      "github.vscode-github-actions"
+    ]
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Validate training workspace",
+        "type": "shell",
+        "command": "pwsh",
+        "args": [
+          "-NoProfile",
+          "-File",
+          "${workspaceFolder:Automation}/validate-workspace.ps1",
+          "-RootPath",
+          "${workspaceFolder:Automation}/.."
+        ],
+        "problemMatcher": []
+      }
+    ]
+  }
+}

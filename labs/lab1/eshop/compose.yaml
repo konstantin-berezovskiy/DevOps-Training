@@ -1,0 +1,29 @@
+# Docker Compose для eShopOnWeb (ЛР 1, задание 4).
+# Скопируйте в корень клонированного репозитория EshopOnWebDN11 под именем compose.lab.yaml и запустите:
+#   docker compose -f compose.lab.yaml up -d --build
+name: eshop
+
+services:
+  web:
+    image: eshopweb:1.0
+    build:
+      context: .
+      dockerfile: src/Web/Dockerfile
+    ports:
+      - "5106:8080"
+    environment:
+      - UseOnlyInMemoryDatabase=true
+      - ASPNETCORE_ENVIRONMENT=Development
+    restart: unless-stopped
+
+  api:
+    image: eshoppublicapi:1.0
+    build:
+      context: .
+      dockerfile: src/PublicApi/Dockerfile
+    ports:
+      - "5200:8080"
+    environment:
+      - UseOnlyInMemoryDatabase=true
+      - ASPNETCORE_ENVIRONMENT=Development
+    restart: unless-stopped
