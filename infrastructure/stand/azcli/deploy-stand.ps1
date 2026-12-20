@@ -31,6 +31,7 @@ param(
     [string] $OutDir          = (Join-Path $PSScriptRoot 'out')
 )
 $ErrorActionPreference = 'Stop'
+$OutDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutDir)   # .NET-методы не знают текущий каталог PowerShell
 $Image   = 'Canonical:ubuntu-24_04-lts:server:latest'
 $Scripts = Join-Path (Split-Path $PSScriptRoot -Parent) 'scripts'
 $Utf8    = New-Object System.Text.UTF8Encoding($false)   # без BOM: важно для cloud-init
@@ -40,7 +41,7 @@ function Invoke-Az {
     # Повтор при сбоях сети/DNS (все вызовы идемпотентны, кроме vm create — у него свой повтор)
     for ($n = 1; $n -le 8; $n++) {
         $out = & az @args --only-show-errors
-        if ($LASTEXITCODE -eq 0 -or $args[0] -eq 'vm' -and $args[1] -eq 'create') { break }
+        if ($LASTEXITCODE -eq 0 -or ($args[0] -eq 'vm' -and $args[1] -eq 'create')) { break }
         Start-Sleep 20
     }
     if ($LASTEXITCODE -ne 0) {
