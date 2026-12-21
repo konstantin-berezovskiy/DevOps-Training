@@ -79,6 +79,96 @@
           "${workspaceFolder:Automation}/.."
         ],
         "problemMatcher": []
+      },
+      {
+        "label": "Стенд t01: включить",
+        "type": "shell",
+        "command": "pwsh",
+        "args": [
+          "-NoProfile",
+          "-File",
+          "${workspaceFolder:Infrastructure}/stand/azcli/start-stop.ps1",
+          "-SubscriptionId",
+          "96d2a170-76c0-45da-a37d-2daa7af97920",
+          "-Action",
+          "start",
+          "-Students",
+          "t01"
+        ],
+        "problemMatcher": []
+      },
+      {
+        "label": "Стенд t01: выключить",
+        "type": "shell",
+        "command": "pwsh",
+        "args": [
+          "-NoProfile",
+          "-File",
+          "${workspaceFolder:Infrastructure}/stand/azcli/start-stop.ps1",
+          "-SubscriptionId",
+          "96d2a170-76c0-45da-a37d-2daa7af97920",
+          "-Action",
+          "deallocate",
+          "-Students",
+          "t01"
+        ],
+        "problemMatcher": []
+      },
+      {
+        "label": "Стенд t01: скопировать labs",
+        "type": "shell",
+        "command": "pwsh",
+        "args": [
+          "-NoProfile",
+          "-File",
+          "${workspaceFolder:Infrastructure}/stand/workplace/sync-demo.ps1",
+          "-SshHost",
+          "devops-t01"
+        ],
+        "problemMatcher": []
+      },
+      {
+        "label": "Стенд t01: открыть в VS Code",
+        "type": "shell",
+        "command": "code",
+        "args": [
+          "${workspaceFolder:Automation}/../Демонстрация t01.local.code-workspace"
+        ],
+        "problemMatcher": []
+      },
+      {
+        "label": "Стенды слушателей: включить",
+        "type": "shell",
+        "command": "pwsh",
+        "args": [
+          "-NoProfile",
+          "-File",
+          "${workspaceFolder:Infrastructure}/stand/azcli/start-stop.ps1",
+          "-SubscriptionId",
+          "96d2a170-76c0-45da-a37d-2daa7af97920",
+          "-Action",
+          "start",
+          "-Students",
+          "s01,s02"
+        ],
+        "problemMatcher": []
+      },
+      {
+        "label": "Стенды слушателей: выключить",
+        "type": "shell",
+        "command": "pwsh",
+        "args": [
+          "-NoProfile",
+          "-File",
+          "${workspaceFolder:Infrastructure}/stand/azcli/start-stop.ps1",
+          "-SubscriptionId",
+          "96d2a170-76c0-45da-a37d-2daa7af97920",
+          "-Action",
+          "deallocate",
+          "-Students",
+          "s01,s02"
+        ],
+        "problemMatcher": []
       }
     ]
   }
