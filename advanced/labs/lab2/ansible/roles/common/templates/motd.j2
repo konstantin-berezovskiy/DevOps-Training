@@ -1,2 +1,2 @@
 === {{ inventory_hostname }} ({{ group_names | join(', ') }}) — ЛР 2, сервер настроен Ansible ===
-Внутренний IP: {{ private_ip | default(ansible_default_ipv4.address) }}
+Внутренний IP: {{ private_ip | default(ansible_facts.default_ipv4.address) }}

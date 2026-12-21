@@ -1,12 +1,16 @@
 output "servers" {
-  description = "Серверы: имя -> публичный и внутренний IP"
-  value       = { for k, m in module.vm : k => { public_ip = m.public_ip, private_ip = m.private_ip } }
+  description = "Серверы и их роли"
+  value       = { for k, s in var.servers : k => "${s.address}: ${join(", ", s.roles)}" }
 }
 
 output "lb_url" {
-  value = "http://${module.vm["lb"].public_ip}/"
+  value = local.lb_url
 }
 
 output "ansible_groups" {
   value = local.groups
+}
+
+output "nsg_name" {
+  value = module.network.nsg_name
 }

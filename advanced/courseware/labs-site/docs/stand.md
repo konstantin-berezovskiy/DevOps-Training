@@ -5,9 +5,9 @@
 | Машина | Назначение | Адрес |
 |---|---|---|
 | `workstation` | Рабочее место: Git, Docker, Minikube, kubectl, Helm 4, Kustomize, istioctl, Ansible, Terraform, Azure CLI. В контейнерах — GitLab (ЛР 3), Prometheus/Grafana и ELK (ЛР 4) | выдаёт преподаватель |
-| `node1` | Удалённый Git-репозиторий (ЛР 1), staging (ЛР 3), control plane Kubernetes (ЛР 5) | `node1` = 10.10.1.11 |
-| `node2` | production (ЛР 3), рабочий узел Kubernetes (ЛР 5) | `node2` = 10.10.1.12 |
-| Песочница Azure | Серверы ЛР 2 (Terraform), состояние Terraform | группа `$LAB_RESOURCE_GROUP` |
+| `node1` | Удалённый Git-репозиторий (ЛР 1), веб-сервер и балансировщик (ЛР 2), staging (ЛР 3), control plane Kubernetes (ЛР 5) | `node1` = 10.10.1.11 |
+| `node2` | веб-сервер (ЛР 2), production (ЛР 3), рабочий узел Kubernetes (ЛР 5) | `node2` = 10.10.1.12 |
+| Песочница Azure | Сеть и хранилище состояния ЛР 2 (Terraform) | группа `$LAB_RESOURCE_GROUP` |
 
 Узлы доступны только с `workstation` (`ssh node1`). На узлах уже установлен Docker и настроено доверие к реестру GitLab `10.10.1.10:5050`.
 

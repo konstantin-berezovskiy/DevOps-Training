@@ -3,6 +3,6 @@
 <body style="font-family:sans-serif;background:{{ app_color }};color:white;padding:2em">
   <h1>Сервер {{ inventory_hostname }}</h1>
   <p>Версия: <b>{{ app_version }}</b></p>
-  <p>Внутренний IP: {{ private_ip | default(ansible_default_ipv4.address) }}, ОС: {{ ansible_distribution }} {{ ansible_distribution_version }}</p>
-  <p>Создан Terraform, настроен Ansible.</p>
+  <p>Внутренний IP: {{ private_ip | default(ansible_facts.default_ipv4.address) }}, ОС: {{ ansible_facts.distribution }} {{ ansible_facts.distribution_version }}</p>
+  <p>Описан в Terraform, настроен Ansible.</p>
 </body></html>

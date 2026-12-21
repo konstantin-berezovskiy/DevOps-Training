@@ -2,8 +2,7 @@
 allowed_cidr = "203.0.113.10/32"
 
 # servers = {
-#   web1 = { role = "web" }
-#   web2 = { role = "web" }
-#   web3 = { role = "web" }          # задание 3: масштабирование
-#   lb   = { role = "lb" }
+#   node1       = { address = "10.10.1.11", roles = ["web", "lb"] }
+#   node2       = { address = "10.10.1.12", roles = ["web"] }
+#   workstation = { address = "10.10.1.10", roles = ["web"] }   # задание 3: третий веб-сервер
 # }

@@ -53,50 +53,58 @@ d.process("Общий поток", None, [
 
 d.section("Terraform глубже", "Модули, состояние, тесты")
 
-d.code("Модули и for_each", "Один модуль — много серверов из словаря", """variable "servers" {
+d.code("Модули и for_each", "Карта серверов -> группы Ansible", """variable "servers" {
   type = map(object({
-    role = string
-    size = optional(string, "Standard_B2ats_v2")
+    address = string
+    roles   = list(string)
   }))
   default = {
-    web1 = { role = "web" }
-    web2 = { role = "web" }
-    lb   = { role = "lb" }
+    node1 = { address = "10.10.1.11", roles = ["web", "lb"] }
+    node2 = { address = "10.10.1.12", roles = ["web"] }
   }
 }
 
-module "vm" {
-  source    = "./modules/linux-vm"
-  for_each  = var.servers
-  name      = "${local.name}-${each.key}"
-  role      = each.value.role
-  subnet_id = module.network.subnet_id
+locals {
+  groups = { for role in distinct(flatten(
+               [for s in values(var.servers) : s.roles])) :
+    role => sort([for n, s in var.servers : n
+                  if contains(s.roles, role)]) }
+}
+
+module "vm" {                 # в облаке: модуль на каждый сервер
+  source   = "./modules/linux-vm"
+  for_each = var.servers
 }""", side=[
-    "for_each по map: ключ — стабильный адрес module.vm[\"web1\"]",
+    "for_each по map: ключ — стабильный адрес module.vm[\"node1\"]",
     "count — по индексу: удаление из середины сдвигает всё",
-    "optional() с умолчанием — с Terraform 1.3",
-    "Добавить web3 — одна строка в tfvars",
-])
+    "for + flatten строят группы Ansible из карты",
+    "В ЛР 2 серверы — узлы стенда, Terraform создаёт сеть и описывает их",
+], size=11)
 
 d.code("Проверки", "validation, precondition, check", """variable "servers" {
   validation {
     condition = alltrue([for s in values(var.servers) :
-                         contains(["web", "lb", "db"], s.role)])
-    error_message = "role: web, lb или db."
+      alltrue([for r in s.roles : contains(["web", "lb", "db"], r)])])
+    error_message = "Роли сервера: web, lb или db."
+  }
+  validation {
+    condition = length([for s in values(var.servers) : s
+                        if contains(s.roles, "lb")]) == 1
+    error_message = "Роль lb должна быть ровно у одного сервера."
   }
 }
 
 resource "azurerm_linux_virtual_machine" "this" {
   lifecycle {
-    precondition {
+    precondition {            # условие на ресурс
       condition     = startswith(var.size, "Standard_B")
-      error_message = "В учебной подписке только серия B."
+      error_message = "Только серия B."
     }
   }
 }
 
 check "lb_responds" {
-  data "http" "lb" { url = "http://${local.lb_ip}/health" }
+  data "http" "lb" { url = "${local.lb_url}/health" }
   assert {
     condition     = data.http.lb.status_code == 200
     error_message = "Балансировщик не отвечает"
@@ -105,7 +113,7 @@ check "lb_responds" {
     "validation — входные переменные",
     "precondition / postcondition — ресурсы и данные",
     "check — проверка работающей системы, не останавливает apply",
-], size=12)
+], size=11)
 
 d.table("Состояние Terraform", None, ["Вопрос", "Решение"], [
     ["Где хранить", "Удалённый backend: azurerm (Blob), s3, gcs, HTTP, Terraform Cloud"],
@@ -128,15 +136,17 @@ d.table("Работа с состоянием и дрейфом", None, ["Ком
 d.code("terraform test", "Модульные тесты без облака", """mock_provider "azurerm" {}
 
 override_module {
-  target  = module.vm
-  outputs = { private_ip = "10.0.1.4", public_ip = "203.0.113.10" }
+  target  = module.network
+  outputs = { nsg_name = "nsg" }
 }
 
 run "scale_out" {
   command = apply
   variables {
-    servers = { web1 = { role = "web" }, web2 = { role = "web" },
-                web3 = { role = "web" }, lb = { role = "lb" } }
+    servers = {
+      node1       = { address = "10.10.1.11", roles = ["web", "lb"] }
+      node2       = { address = "10.10.1.12", roles = ["web"] }
+      workstation = { address = "10.10.1.10", roles = ["web"] } }
   }
   assert {
     condition     = length(local.groups["web"]) == 3
@@ -146,7 +156,7 @@ run "scale_out" {
 
 run "reject_bad_role" {
   command = plan
-  variables { servers = { x = { role = "cache" } } }
+  variables { servers = { x = { address = "10.0.0.1", roles = ["cache"] } } }
   expect_failures = [var.servers]
 }""", side=[
     "Файлы *.tftest.hcl в tests/",
@@ -176,20 +186,20 @@ ansible.cfg""", side=[
     "ansible-lint и molecule — проверки ролей",
 ])
 
-d.code("Шаблон Jinja2 с данными инвентаря", "Балансировщик знает все веб-серверы", """upstream web {
+d.code("Шаблон Jinja2 с данными инвентаря", "Балансировщик знает все веб-серверы", """upstream lab2_web {
 {% for host in groups['web'] %}
-    server {{ hostvars[host].private_ip }}:80;
+    server {{ hostvars[host].private_ip }}:{{ web_port }};
 {% endfor %}
 }
 server {
-    listen 80;
+    listen {{ lb_port }};
     location / {
-        proxy_pass http://web;
+        proxy_pass http://lab2_web;
         add_header X-Upstream $upstream_addr always;
     }
 }""", side=[
     "groups и hostvars — данные всего инвентаря",
-    "Добавили web3 в Terraform → он сам попал в upstream",
+    "Добавили сервер в Terraform → он сам попал в upstream",
     "Перед reload — nginx -t",
 ])
 
@@ -225,15 +235,15 @@ d.section("Связка Terraform и Ansible", None)
 d.code("Инвентарь из Terraform", "templatefile + local_file + terraform_data", """resource "local_file" "inventory" {
   filename = "${path.module}/../ansible/inventory.ini"
   content  = templatefile("templates/inventory.ini.tftpl", {
-    groups = local.groups, vms = module.vm })
+    groups = local.groups, servers = var.servers })
 }
 
 resource "terraform_data" "ansible" {
   count            = var.run_ansible ? 1 : 0
-  triggers_replace = [local_file.inventory.content]
+  triggers_replace = [sha1(local_file.inventory.content)]
   provisioner "local-exec" {
     working_dir = "../ansible"
-    command     = "ansible all -m wait_for_connection && ansible-playbook site.yml"
+    command     = "ansible all -m ping && ansible-playbook site.yml"
   }
 }""", side=[
     "Инвентарь всегда соответствует инфраструктуре",
@@ -241,14 +251,14 @@ resource "terraform_data" "ansible" {
     "В конвейере чаще отдельные задания: terraform → ansible",
 ], size=12)
 
-d.process("ЛР 2: что предстоит сделать", "5 академических часов, песочница Azure", [
-    ("Тесты", "terraform test на mock"),
-    ("Серверы", "web1, web2, lb через for_each"),
-    ("Ansible", "Роли common, web, lb"),
-    ("Изменения", "web3, rolling update, дрейф"),
-    ("Состояние", "Backend в Azure Storage, destroy"),
-], caption="Серверы ЛР 2 создаются в регионе Germany West Central — квота West Europe занята стендами",
-   notes="Перед ЛР проверьте az login --identity и terraform version. В конце — обязательно destroy и удаление учётной записи хранения.")
+d.process("ЛР 2: что предстоит сделать", "5 академических часов, песочница Azure и узлы стенда", [
+    ("Terraform", "Сеть, NSG, карта серверов"),
+    ("Ansible", "Роли common, web, lb на node1/node2"),
+    ("Изменения", "Третий сервер, rolling update"),
+    ("Состояние", "Backend, moved, import, дрейф"),
+    ("Тесты", "terraform test на mock, destroy"),
+], caption="Новые VM не создаются: веб-серверы — node1 и node2 (порты 8081/8082), Terraform строит для них инвентарь",
+   notes="Перед ЛР проверьте az login --identity, terraform version и ssh node1/node2. В конце — cleanup.yml, terraform destroy и удаление учётной записи хранения.")
 
 d.quiz("Проверка знаний (1/3)", "Почему для набора серверов лучше for_each по map, а не count?", [
     "for_each быстрее создаёт ресурсы",

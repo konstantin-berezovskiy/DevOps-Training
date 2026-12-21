@@ -1,0 +1,22 @@
+# ЛР 2, конец работы: убрать сайты ЛР 2 с серверов (nginx и настройки базового курса остаются).
+#   ansible-playbook cleanup.yml
+- name: Удалить сайты ЛР 2
+  hosts: all
+  become: true
+  tasks:
+    - name: Файлы сайтов и страниц
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/nginx/sites-enabled/lab2-web
+        - /etc/nginx/sites-available/lab2-web
+        - /etc/nginx/sites-enabled/lab2-lb
+        - /etc/nginx/sites-available/lab2-lb
+        - /var/www/lab2
+      notify: Перезагрузить nginx
+  handlers:
+    - name: Перезагрузить nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded

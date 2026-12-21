@@ -3,6 +3,12 @@
     name: nginx
     state: present
 
+- name: Каталог сайта
+  ansible.builtin.file:
+    path: "{{ web_root }}"
+    state: directory
+    mode: "0755"
+
 - name: Страница сервера
   ansible.builtin.template:
     src: index.html.j2
@@ -15,15 +21,36 @@
     content: '{"status":"ok","host":"{{ inventory_hostname }}","version":"{{ app_version }}"}'
     mode: "0644"
 
+- name: Сайт ЛР 2 на порту {{ web_port }}
+  ansible.builtin.template:
+    src: lab2-web.conf.j2
+    dest: /etc/nginx/sites-available/lab2-web
+    mode: "0644"
+  notify: Перезагрузить nginx
+
+- name: Включить сайт
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/lab2-web
+    dest: /etc/nginx/sites-enabled/lab2-web
+    state: link
+  notify: Перезагрузить nginx
+
+- name: Проверить конфигурацию nginx
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
 - name: nginx запущен
   ansible.builtin.service:
     name: nginx
     state: started
     enabled: true
 
+- name: Применить конфигурацию до проверки
+  ansible.builtin.meta: flush_handlers
+
 - name: Сервер отвечает после обновления
   ansible.builtin.uri:
-    url: "http://localhost/health"
+    url: "http://localhost:{{ web_port }}/health"
     return_content: true
   register: health
   failed_when: app_version not in health.content

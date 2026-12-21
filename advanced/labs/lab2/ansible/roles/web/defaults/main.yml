@@ -1,1 +1,2 @@
-web_root: /var/www/html
+web_root: /var/www/lab2
+web_port: 8081

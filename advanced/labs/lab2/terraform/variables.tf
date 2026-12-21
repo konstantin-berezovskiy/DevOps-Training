@@ -4,9 +4,9 @@ variable "resource_group_name" {
 }
 
 variable "location" {
-  description = "Регион для VM ЛР 2. Свой регион у каждой группы VM разрешён: квота vCPU считается по регионам"
+  description = "Регион сети ЛР 2; по умолчанию — регион группы ресурсов"
   type        = string
-  default     = "germanywestcentral"
+  default     = null
 }
 
 variable "prefix" {
@@ -20,7 +20,7 @@ variable "prefix" {
 }
 
 variable "allowed_cidr" {
-  description = "Откуда разрешены SSH и HTTP (внешний IP рабочей VM, /32)"
+  description = "Откуда разрешены SSH и HTTP в сети ЛР 2 (внешний IP рабочей VM, /32)"
   type        = string
   validation {
     condition     = can(cidrhost(var.allowed_cidr, 0))
@@ -28,35 +28,51 @@ variable "allowed_cidr" {
   }
 }
 
+# Серверы — уже существующие узлы стенда. Terraform их не создаёт, а описывает:
+# из этой карты строится инвентарь Ansible (группы = роли).
 variable "servers" {
-  description = "Серверы: имя -> роль (группа Ansible) и размер"
+  description = "Серверы стенда: имя -> адрес и роли (группы Ansible)"
   type = map(object({
-    role = string
-    size = optional(string, "Standard_B2ats_v2")
+    address = string
+    roles   = list(string)
   }))
   default = {
-    web1 = { role = "web" }
-    web2 = { role = "web" }
-    lb   = { role = "lb" }
+    node1 = { address = "10.10.1.11", roles = ["web", "lb"] }
+    node2 = { address = "10.10.1.12", roles = ["web"] }
   }
   validation {
-    condition     = alltrue([for s in values(var.servers) : contains(["web", "lb", "db"], s.role)])
-    error_message = "Роль сервера: web, lb или db."
+    condition     = alltrue([for s in values(var.servers) : alltrue([for r in s.roles : contains(["web", "lb", "db"], r)])])
+    error_message = "Роли сервера: web, lb или db."
+  }
+  validation {
+    condition     = length([for s in values(var.servers) : s if contains(s.roles, "lb")]) == 1
+    error_message = "Роль lb должна быть ровно у одного сервера."
+  }
+  validation {
+    condition     = alltrue([for s in values(var.servers) : can(cidrhost("${s.address}/32", 0))])
+    error_message = "address — IPv4-адрес сервера, например 10.10.1.11."
   }
 }
 
-variable "admin_username" {
+variable "ssh_user" {
   type    = string
-  default = "azureuser"
+  default = "student"
 }
 
-variable "ssh_public_key_path" {
-  type    = string
-  default = "~/.ssh/id_ed25519.pub"
+variable "web_port" {
+  description = "Порт веб-серверов ЛР 2 (80 и 8080 на node1 занимает базовый курс)"
+  type        = number
+  default     = 8081
+}
+
+variable "lb_port" {
+  description = "Порт балансировщика"
+  type        = number
+  default     = 8082
 }
 
 variable "run_ansible" {
-  description = "Запустить Ansible после создания VM (задание 5)"
+  description = "Запустить Ansible после изменения инвентаря (задание 3)"
   type        = bool
   default     = false
 }

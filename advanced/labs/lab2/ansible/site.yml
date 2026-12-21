@@ -1,7 +1,8 @@
-# ЛР 2: настройка серверов, созданных Terraform. Инвентарь inventory.ini генерирует Terraform.
-#   ansible-playbook site.yml                 всё
-#   ansible-playbook site.yml --tags web      только веб-серверы
+# ЛР 2: настройка серверов стенда. Инвентарь inventory.ini генерирует Terraform.
+#   ansible-playbook site.yml                      всё
+#   ansible-playbook site.yml --tags web           только веб-серверы
 #   ansible-playbook site.yml -e app_version=2.0   обновление по одному серверу (serial)
+# Сайты ЛР 2 — отдельные файлы nginx на портах web_port и lb_port: настройки базового курса не трогаем.
 - name: Базовая настройка всех серверов
   hosts: all
   become: true
