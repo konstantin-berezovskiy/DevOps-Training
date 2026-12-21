@@ -169,6 +169,59 @@
           "s01,s02"
         ],
         "problemMatcher": []
+      },
+      {
+        "label": "Демо: модуль на стенде t01",
+        "type": "process",
+        "command": "pwsh",
+        "args": [
+          "-NoProfile",
+          "-File",
+          "${workspaceFolder:Infrastructure}/stand/workplace/demo.ps1",
+          "-Module",
+          "${input:demoModule}",
+          "-Steps",
+          "${input:demoSteps}"
+        ],
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated",
+          "focus": true,
+          "clear": true
+        },
+        "problemMatcher": []
+      }
+    ],
+    "inputs": [
+      {
+        "id": "demoModule",
+        "type": "pickString",
+        "description": "Модуль",
+        "options": [
+          {
+            "label": "1. Docker",
+            "value": "1"
+          },
+          {
+            "label": "2. Kubernetes",
+            "value": "2"
+          },
+          {
+            "label": "3. Ansible",
+            "value": "3"
+          },
+          {
+            "label": "4. Terraform",
+            "value": "4"
+          }
+        ],
+        "default": "1"
+      },
+      {
+        "id": "demoSteps",
+        "type": "promptString",
+        "description": "Шаги: пусто — все, 3 — с третьего, 3-4 — диапазон, -l — список, -a — без пауз",
+        "default": ""
       }
     ]
   }

@@ -93,7 +93,7 @@ cat /etc/os-release
 ```bash
 ps -ef | grep "nginx: master"
 docker top web
-docker inspect -f '{{.State.Pid}} {{.NetworkSettings.IPAddress}}' web
+docker inspect -f '{{.State.Pid}} {{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' web
 docker stats --no-stream
 ```
 
