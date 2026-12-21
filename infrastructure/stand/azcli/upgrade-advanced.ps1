@@ -25,6 +25,7 @@ param(
     [switch] $Wait           # дождаться окончания установки и вывести итог
 )
 $ErrorActionPreference = 'Stop'
+$Students = $Students -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }   # pwsh -File передаёт 's01,s02' одной строкой
 $scripts = Join-Path (Split-Path $PSScriptRoot -Parent) 'scripts'
 $ports = '80', '8080', '5000', '5106', '5200', '3000', '5601', '8000', '8929', '9090', '9093', '18080', '20001'
 
