@@ -149,12 +149,19 @@ curl -s node1:9100/metrics | grep -c ^node_
 cat ../monitoring/prometheus/targets/nodes.yml
 ```
 
-Добавим цель и проверим перечитывание конфигурации — допишите в `prometheus.yml` метку окружения для job `node`, затем:
+Изменения в самом `prometheus.yml` Prometheus применяет после перечитывания конфигурации. Добавьте всем целям job `node` метку окружения и перечитайте конфигурацию без перезапуска контейнера:
 
 ```bash
 cd ~/advanced/lab4/monitoring
+nano prometheus/prometheus.yml
+#   - job_name: node
+#     static_configs:
+#       - targets: ["node-exporter:9100"]
+#         labels: { host: workstation, env: lab }     # <- добавить env: lab
 curl -s -X POST localhost:9090/-/reload && echo перечитано
 ```
+
+В Prometheus выполните запрос `node_uname_info{env="lab"}`: метка появилась у цели рабочей VM.
 
 !!! success "Проверка задания 3"
     На странице **Target health** цели `10.10.1.11:9100` и `10.10.1.12:9100` в состоянии **UP**; запрос `node_uname_info` возвращает три узла.

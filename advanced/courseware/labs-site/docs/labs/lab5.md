@@ -292,6 +292,7 @@ curl -s -H "x-canary: true" localhost:18080/health | jq -r .version
 ```bash
 cat vs-fault.yaml
 kubectl -n catalog-mesh apply -f vs-fault.yaml
+sleep 10                                   # istiod раздаёт новую конфигурацию прокси несколько секунд
 for i in $(seq 20); do curl -s -o /dev/null -w "%{http_code} %{time_total}\n" localhost:18080/health; done
 ```
 
