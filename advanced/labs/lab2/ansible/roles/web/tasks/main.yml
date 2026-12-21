@@ -1,0 +1,32 @@
+- name: nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Страница сервера
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: "{{ web_root }}/index.html"
+    mode: "0644"
+
+- name: Проверка состояния /health
+  ansible.builtin.copy:
+    dest: "{{ web_root }}/health"
+    content: '{"status":"ok","host":"{{ inventory_hostname }}","version":"{{ app_version }}"}'
+    mode: "0644"
+
+- name: nginx запущен
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: Сервер отвечает после обновления
+  ansible.builtin.uri:
+    url: "http://localhost/health"
+    return_content: true
+  register: health
+  failed_when: app_version not in health.content
+  retries: 5
+  delay: 2
+  until: health is succeeded

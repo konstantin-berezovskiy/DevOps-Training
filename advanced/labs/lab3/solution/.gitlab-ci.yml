@@ -1,0 +1,111 @@
+# Эталонный конвейер ЛР 3 для приложения «Каталог».
+# Нужные переменные CI/CD (Settings → CI/CD → Variables):
+#   SSH_PRIVATE_KEY  тип File, закрытый ключ ~/.ssh/id_ed25519 рабочей VM (узлы ему доверяют)
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never                      # не дублировать конвейер ветки, если открыт MR
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+stages: [lint, test, build, deploy, verify, production]
+
+variables:
+  IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+  PIP_CACHE_DIR: $CI_PROJECT_DIR/.cache/pip
+  STAGING_HOST: 10.10.1.11
+  PRODUCTION_HOST: 10.10.1.12
+
+default:
+  image: python:3.12-slim
+  interruptible: true
+
+.pip-cache:
+  cache:
+    key:
+      files: [requirements-dev.txt]
+    paths: [.cache/pip]
+
+lint:
+  stage: lint
+  extends: .pip-cache
+  script:
+    - pip install -q ruff==0.15.*
+    - ruff check .
+
+test:
+  stage: test
+  extends: .pip-cache
+  script:
+    - pip install -q -r requirements-dev.txt
+    - pytest -q --junitxml=report.xml
+  artifacts:
+    when: always
+    reports:
+      junit: report.xml
+    expire_in: 1 week
+
+build:
+  stage: build
+  image: docker:29-cli
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - docker build --pull=false --build-arg APP_VERSION="$CI_COMMIT_SHORT_SHA" -t "$IMAGE" .
+    - docker push "$IMAGE"
+    - |
+      if [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then
+        docker tag "$IMAGE" "$CI_REGISTRY_IMAGE:latest" && docker push "$CI_REGISTRY_IMAGE:latest"
+      fi
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+.deploy:
+  stage: deploy
+  image: alpine:3.22
+  interruptible: false
+  before_script:
+    - apk add -q --no-cache openssh-client
+    - chmod 600 "$SSH_PRIVATE_KEY"
+  script:
+    - echo "Развёртывание $IMAGE на $DEPLOY_HOST ($CI_ENVIRONMENT_NAME)"
+    - >
+      ssh -i "$SSH_PRIVATE_KEY" -o StrictHostKeyChecking=accept-new student@"$DEPLOY_HOST"
+      "IMAGE=$IMAGE APP_ENV=$CI_ENVIRONMENT_NAME REGISTRY=$CI_REGISTRY REG_USER=$CI_REGISTRY_USER REG_PASSWORD=$CI_REGISTRY_PASSWORD sh -s"
+      < deploy.sh
+  resource_group: $CI_ENVIRONMENT_NAME    # одно развёртывание в окружение за раз
+
+deploy_staging:
+  extends: .deploy
+  variables:
+    DEPLOY_HOST: $STAGING_HOST
+  environment:
+    name: staging
+    url: http://$STAGING_HOST:8000
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+smoke_staging:
+  stage: verify
+  image: alpine:3.22
+  needs: [deploy_staging]
+  script:
+    - for i in $(seq 1 10); do wget -qO- "http://$STAGING_HOST:8000/health" && exit 0; sleep 3; done; exit 1
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+deploy_production:
+  extends: .deploy
+  stage: production
+  needs: [smoke_staging]
+  variables:
+    DEPLOY_HOST: $PRODUCTION_HOST
+  environment:
+    name: production
+    url: http://$PRODUCTION_HOST:8000
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual                     # в production — только по кнопке

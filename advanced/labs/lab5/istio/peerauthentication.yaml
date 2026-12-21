@@ -1,0 +1,8 @@
+# Строгий mTLS в пространстве: принимаются только запросы от подов с sidecar Istio
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+spec:
+  mtls:
+    mode: STRICT

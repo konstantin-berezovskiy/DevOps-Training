@@ -1,4 +1,4 @@
-"""Построитель слайдов курса «DevOps для инженеров. Базовый уровень»
+"""Построитель слайдов курсов «DevOps для инженеров» (базовый и углублённый уровни)
 на шаблоне AZ-401 (макеты, тема, фон берутся из шаблона).
 
 Использование: см. module1.py. Требует python-pptx.
@@ -28,9 +28,10 @@ L_TITLE, L_SECTION, L_AGENDA, L_CONTENT = 0, 1, 8, 17
 
 
 class Deck:
-    def __init__(self, template, module_label):
+    def __init__(self, template, module_label, footer=FOOTER):
         self.prs = Presentation(template)
         self.module_label = module_label
+        self.footer = footer
         self._strip_slides()
         self._rebrand()
         self.W = self.prs.slide_width
@@ -52,13 +53,13 @@ class Deck:
                 elif sh.has_text_frame and ("Microsoft" in sh.text_frame.text):
                     for p in sh.text_frame.paragraphs:
                         for r in p.runs:
-                            r.text = r.text.replace("© Copyright Microsoft Corporation. All rights reserved.", FOOTER)\
+                            r.text = r.text.replace("© Copyright Microsoft Corporation. All rights reserved.", self.footer)\
                                            .replace("Microsoft confidential", "")
         for sh in self.prs.slide_master.shapes:
             if sh.has_text_frame and "Microsoft" in sh.text_frame.text:
                 for p in sh.text_frame.paragraphs:
                     for r in p.runs:
-                        r.text = r.text.replace("© Copyright Microsoft Corporation. All rights reserved.", FOOTER)
+                        r.text = r.text.replace("© Copyright Microsoft Corporation. All rights reserved.", self.footer)
 
     # ---------- низкоуровневые помощники ----------
     def _slide(self, layout_idx, notes=None):
@@ -100,7 +101,7 @@ class Deck:
         tb = slide.shapes.add_textbox(Inches(0.63), Inches(7.0), Inches(8), Inches(0.25))
         tf = tb.text_frame; tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
         p = tf.paragraphs[0]; p.alignment = PP_ALIGN.LEFT
-        r = p.add_run(); r.text = f"{FOOTER} · {self.module_label}"
+        r = p.add_run(); r.text = f"{self.footer} · {self.module_label}"
         r.font.size = Pt(9); r.font.color.rgb = MUTED
         tb2 = slide.shapes.add_textbox(Inches(12.2), Inches(7.0), Inches(0.5), Inches(0.25))
         tf2 = tb2.text_frame; tf2.margin_left = tf2.margin_right = tf2.margin_top = tf2.margin_bottom = 0

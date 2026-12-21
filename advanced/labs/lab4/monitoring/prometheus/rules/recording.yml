@@ -1,0 +1,11 @@
+groups:
+  - name: catalog-recording
+    rules:
+      - record: job:app_requests:rate5m
+        expr: sum by (job, env) (rate(app_requests_total[5m]))
+      - record: job:app_errors:ratio5m
+        expr: |
+          sum by (job, env) (rate(app_requests_total{status=~"5.."}[5m]))
+            / sum by (job, env) (rate(app_requests_total[5m]))
+      - record: job:app_latency:p95_5m
+        expr: histogram_quantile(0.95, sum by (le, job, env) (rate(app_request_duration_seconds_bucket[5m])))

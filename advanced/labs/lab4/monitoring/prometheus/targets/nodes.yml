@@ -1,0 +1,5 @@
+# Узлы с node_exporter (устанавливает ansible/node-exporter.yml). Prometheus перечитывает файл сам.
+- targets: ["10.10.1.11:9100"]
+  labels: { host: node1 }
+- targets: ["10.10.1.12:9100"]
+  labels: { host: node2 }

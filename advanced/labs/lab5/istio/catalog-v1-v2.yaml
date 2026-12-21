@@ -1,0 +1,54 @@
+# ЛР 5, задание 5: две версии «Каталога» за одним Service (пространство catalog-mesh с sidecar Istio).
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog
+  labels: { app: catalog }
+spec:
+  selector: { app: catalog }
+  ports:
+    - { name: http, port: 80, targetPort: 8000 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-v1
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: catalog, version: v1 }
+  template:
+    metadata:
+      labels: { app: catalog, version: v1 }
+    spec:
+      containers:
+        - name: catalog
+          image: catalog:1.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: APP_VERSION, value: "1.0" }
+            - { name: APP_COLOR, value: "#1565c0" }
+            - { name: APP_ENV, value: mesh }
+          ports: [{ containerPort: 8000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-v2
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: catalog, version: v2 }
+  template:
+    metadata:
+      labels: { app: catalog, version: v2 }
+    spec:
+      containers:
+        - name: catalog
+          image: catalog:1.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: APP_VERSION, value: "2.0" }
+            - { name: APP_COLOR, value: "#2e7d32" }
+            - { name: APP_ENV, value: mesh }
+          ports: [{ containerPort: 8000 }]

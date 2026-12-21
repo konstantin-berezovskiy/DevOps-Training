@@ -1,0 +1,4 @@
+- name: Перезагрузить nginx
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded

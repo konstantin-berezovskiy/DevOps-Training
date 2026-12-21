@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "catalog.fullname" . }}-test
+  labels: {{- include "catalog.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": test
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  containers:
+    - name: wget
+      image: busybox:1.37
+      # несколько попыток: сразу после upgrade/rollback старые поды ещё могут завершаться
+      command:
+        - sh
+        - -c
+        - for i in 1 2 3 4 5; do wget -qO- http://{{ include "catalog.fullname" . }}:{{ .Values.service.port }}/health && exit 0; sleep 3; done; exit 1

@@ -1,0 +1,11 @@
+# Вход в сеть сервисов через istio-ingressgateway: все запросы на / -> Service catalog
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: catalog-gateway
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port: { number: 80, name: http, protocol: HTTP }
+      hosts: ["*"]

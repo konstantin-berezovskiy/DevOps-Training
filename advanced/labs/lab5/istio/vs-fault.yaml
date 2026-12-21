@@ -1,0 +1,16 @@
+# Внесение отказов: 50% запросов к v2 задерживаются на 2 с, 10% получают 503; таймаут 1 с с повторами
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: catalog
+spec:
+  hosts: ["*"]
+  gateways: [catalog-gateway]   # hosts "*" допустим только для шлюза; для трафика внутри сети укажите hosts: [catalog] и gateways: [mesh]
+  http:
+    - fault:
+        delay: { percentage: { value: 50 }, fixedDelay: 2s }
+        abort: { percentage: { value: 10 }, httpStatus: 503 }
+      route:
+        - destination: { host: catalog, subset: v2 }
+      timeout: 1s
+      retries: { attempts: 2, perTryTimeout: 500ms, retryOn: "5xx,reset,connect-failure" }

@@ -1,0 +1,62 @@
+# Установка node_exporter на node1/node2 (ЛР 4, задание 3).
+#   ansible-playbook -i ~/labs/lab3/inventory.ini node-exporter.yml
+- name: node_exporter на узлах
+  hosts: all
+  become: true
+  vars:
+    node_exporter_version: "1.13.1"
+    node_exporter_arch: amd64
+  tasks:
+    - name: Системный пользователь
+      ansible.builtin.user:
+        name: node_exporter
+        system: true
+        shell: /usr/sbin/nologin
+        create_home: false
+
+    - name: Скачать и распаковать архив
+      ansible.builtin.unarchive:
+        src: "https://github.com/prometheus/node_exporter/releases/download/v{{ node_exporter_version }}/node_exporter-{{ node_exporter_version }}.linux-{{ node_exporter_arch }}.tar.gz"
+        dest: /opt
+        remote_src: true
+        creates: "/opt/node_exporter-{{ node_exporter_version }}.linux-{{ node_exporter_arch }}/node_exporter"
+
+    - name: Бинарный файл в /usr/local/bin
+      ansible.builtin.copy:
+        src: "/opt/node_exporter-{{ node_exporter_version }}.linux-{{ node_exporter_arch }}/node_exporter"
+        dest: /usr/local/bin/node_exporter
+        remote_src: true
+        mode: "0755"
+      notify: Перезапустить node_exporter
+
+    - name: Служба systemd
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/node_exporter.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Prometheus node_exporter
+          After=network-online.target
+
+          [Service]
+          User=node_exporter
+          ExecStart=/usr/local/bin/node_exporter --collector.systemd
+          Restart=on-failure
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Перезапустить node_exporter
+
+    - name: Служба запущена
+      ansible.builtin.systemd_service:
+        name: node_exporter
+        state: started
+        enabled: true
+        daemon_reload: true
+
+  handlers:
+    - name: Перезапустить node_exporter
+      ansible.builtin.systemd_service:
+        name: node_exporter
+        state: restarted
+        daemon_reload: true

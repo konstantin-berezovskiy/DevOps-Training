@@ -1,0 +1,26 @@
+# ЛР 2: настройка серверов, созданных Terraform. Инвентарь inventory.ini генерирует Terraform.
+#   ansible-playbook site.yml                 всё
+#   ansible-playbook site.yml --tags web      только веб-серверы
+#   ansible-playbook site.yml -e app_version=2.0   обновление по одному серверу (serial)
+- name: Базовая настройка всех серверов
+  hosts: all
+  become: true
+  roles:
+    - role: common
+      tags: [common]
+
+- name: Веб-серверы
+  hosts: web
+  become: true
+  serial: 1                 # rolling update: по одному серверу, балансировщик обслуживает остальные
+  max_fail_percentage: 0
+  roles:
+    - role: web
+      tags: [web]
+
+- name: Балансировщик нагрузки
+  hosts: lb
+  become: true
+  roles:
+    - role: lb
+      tags: [lb]

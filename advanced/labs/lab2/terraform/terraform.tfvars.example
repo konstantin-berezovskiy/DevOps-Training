@@ -1,0 +1,9 @@
+# cp terraform.tfvars.example terraform.tfvars ; подставьте внешний IP рабочей VM: curl -s ifconfig.me
+allowed_cidr = "203.0.113.10/32"
+
+# servers = {
+#   web1 = { role = "web" }
+#   web2 = { role = "web" }
+#   web3 = { role = "web" }          # задание 3: масштабирование
+#   lb   = { role = "lb" }
+# }

@@ -1,0 +1,17 @@
+# Базовая конфигурация «Каталога» для Kustomize. Окружения — в overlays/.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - service.yaml
+labels:
+  - pairs: { app.kubernetes.io/name: catalog, app.kubernetes.io/managed-by: kustomize }
+    includeSelectors: false
+configMapGenerator:
+  - name: catalog-config
+    literals:
+      - APP_ENV=base
+      - APP_COLOR=#455a64
+images:
+  - name: catalog
+    newTag: "1.0"

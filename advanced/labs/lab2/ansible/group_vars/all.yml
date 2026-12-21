@@ -1,0 +1,4 @@
+timezone: Europe/Moscow
+common_packages: [htop, curl, jq, tree, unattended-upgrades]
+app_version: "1.0"
+app_color: "#1565c0"

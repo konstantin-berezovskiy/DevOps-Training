@@ -1,0 +1,21 @@
+route:
+  receiver: lab
+  group_by: [alertname, env]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 1h
+  routes:
+    - matchers: [severity="critical"]
+      receiver: lab
+      repeat_interval: 10m
+
+receivers:
+  - name: lab
+    webhook_configs:
+      - url: http://alert-receiver:5001/
+        send_resolved: true
+
+inhibit_rules:
+  - source_matchers: [alertname="InstanceDown"]
+    target_matchers: [severity="warning"]
+    equal: [instance]

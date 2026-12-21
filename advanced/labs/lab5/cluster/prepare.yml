@@ -1,0 +1,89 @@
+# ЛР 5, задание 1: подготовка node1/node2 к установке Kubernetes с помощью kubeadm.
+#   ansible-playbook -i ~/labs/lab3/inventory.ini prepare.yml
+- name: Узлы Kubernetes (kubeadm)
+  hosts: all
+  become: true
+  vars:
+    k8s_minor: "v1.38"
+  tasks:
+    - name: Модули ядра для сети контейнеров
+      community.general.modprobe:
+        name: "{{ item }}"
+        persistent: present
+      loop: [overlay, br_netfilter]
+
+    - name: Параметры ядра — пересылка пакетов, iptables для мостов
+      ansible.posix.sysctl:
+        name: "{{ item }}"
+        value: "1"
+        sysctl_file: /etc/sysctl.d/99-kubernetes.conf
+      loop: [net.ipv4.ip_forward, net.bridge.bridge-nf-call-iptables, net.bridge.bridge-nf-call-ip6tables]
+
+    - name: Своп выключен (kubelet не работает со свопом по умолчанию)
+      ansible.builtin.command: swapoff -a
+      when: ansible_facts.swaptotal_mb > 0
+      changed_when: true
+
+    - name: containerd (уже установлен вместе с docker.io)
+      ansible.builtin.apt:
+        name: [containerd, apt-transport-https, gpg]
+        state: present
+
+    - name: Каталог настроек containerd
+      ansible.builtin.file:
+        path: /etc/containerd
+        state: directory
+        mode: "0755"
+
+    - name: Стандартная конфигурация containerd
+      ansible.builtin.shell: containerd config default > /etc/containerd/config.toml
+      args:
+        creates: /etc/containerd/.kubeadm-configured
+
+    - name: Драйвер cgroup systemd (как у kubelet)
+      ansible.builtin.replace:
+        path: /etc/containerd/config.toml
+        regexp: 'SystemdCgroup = false'
+        replace: 'SystemdCgroup = true'
+      register: cgroup
+
+    - name: Отметка о настройке containerd
+      ansible.builtin.file:
+        path: /etc/containerd/.kubeadm-configured
+        state: touch
+        modification_time: preserve
+        access_time: preserve
+
+    - name: Перезапуск containerd
+      ansible.builtin.systemd_service:
+        name: containerd
+        state: restarted
+      when: cgroup.changed
+
+    - name: Ключ репозитория Kubernetes
+      ansible.builtin.shell: >
+        curl -fsSL https://pkgs.k8s.io/core:/stable:/{{ k8s_minor }}/deb/Release.key
+        | gpg --dearmor -o /etc/apt/keyrings/kubernetes.gpg
+      args:
+        creates: /etc/apt/keyrings/kubernetes.gpg
+
+    - name: Репозиторий Kubernetes {{ k8s_minor }}
+      ansible.builtin.apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/kubernetes.gpg] https://pkgs.k8s.io/core:/stable:/{{ k8s_minor }}/deb/ /"
+        filename: kubernetes
+
+    - name: kubeadm, kubelet, kubectl
+      ansible.builtin.apt:
+        name: [kubeadm, kubelet, kubectl]
+        update_cache: true
+
+    - name: Зафиксировать версии (обновление кластера — отдельная процедура kubeadm upgrade)
+      ansible.builtin.dpkg_selections:
+        name: "{{ item }}"
+        selection: hold
+      loop: [kubeadm, kubelet, kubectl]
+
+    - name: kubelet включён
+      ansible.builtin.systemd_service:
+        name: kubelet
+        enabled: true

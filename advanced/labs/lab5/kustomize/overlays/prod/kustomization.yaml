@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: catalog-prod
+resources:
+  - ../../base
+  - namespace.yaml
+  - hpa.yaml
+configMapGenerator:
+  - name: catalog-config
+    behavior: merge
+    literals:
+      - APP_ENV=prod
+      - APP_COLOR=#c62828
+images:
+  - name: catalog
+    newTag: "1.1"
+patches:
+  - path: deployment-patch.yaml          # стратегический merge-патч
+  - target: { kind: Deployment, name: catalog }
+    patch: |-                            # JSON-патч (RFC 6902)
+      - op: add
+        path: /spec/template/spec/containers/0/livenessProbe
+        value: { httpGet: { path: /health, port: http }, initialDelaySeconds: 10, periodSeconds: 10 }

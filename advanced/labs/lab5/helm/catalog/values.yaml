@@ -1,0 +1,28 @@
+# Значения по умолчанию чарта «Каталог». Переопределение: -f my-values.yaml или --set key=value
+replicaCount: 2
+
+image:
+  repository: catalog
+  tag: ""                 # пусто — берётся appVersion из Chart.yaml
+  pullPolicy: IfNotPresent
+
+app:
+  env: helm
+  color: "#6a1b9a"
+  failRate: 0             # доля ошибок 500 (для демонстрации)
+
+service:
+  type: ClusterIP
+  port: 80
+
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { cpu: 500m, memory: 256Mi }
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPU: 70
+
+podAnnotations: {}

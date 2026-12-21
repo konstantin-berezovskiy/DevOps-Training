@@ -1,0 +1,11 @@
+# Сгенерировано Terraform (local_file.inventory). Не редактируйте вручную.
+%{ for group, names in groups ~}
+[${group}]
+%{ for n in names ~}
+${n} ansible_host=${servers[n].public_ip} private_ip=${servers[n].private_ip}
+%{ endfor ~}
+
+%{ endfor ~}
+[all:vars]
+ansible_user=${user}
+ansible_ssh_private_key_file=~/.ssh/id_ed25519

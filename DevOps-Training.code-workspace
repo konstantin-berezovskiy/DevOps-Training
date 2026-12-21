@@ -13,6 +13,10 @@
       "path": "labs"
     },
     {
+      "name": "Углублённый курс",
+      "path": "advanced"
+    },
+    {
       "name": "Courseware",
       "path": "courseware"
     },
@@ -194,6 +198,69 @@
           "clear": true
         },
         "problemMatcher": []
+      },
+      {
+        "label": "Углублённый: скопировать материалы на t01",
+        "type": "shell",
+        "command": "pwsh",
+        "args": [
+          "-NoProfile",
+          "-File",
+          "${workspaceFolder:Infrastructure}/stand/workplace/sync-demo.ps1",
+          "-SshHost",
+          "devops-t01",
+          "-Course",
+          "advanced"
+        ],
+        "problemMatcher": []
+      },
+      {
+        "label": "Углублённый: демо модуля на стенде t01",
+        "type": "process",
+        "command": "pwsh",
+        "args": [
+          "-NoProfile",
+          "-File",
+          "${workspaceFolder:Infrastructure}/stand/workplace/demo.ps1",
+          "-Course",
+          "advanced",
+          "-Module",
+          "${input:demoModuleAdv}",
+          "-Steps",
+          "${input:demoSteps}"
+        ],
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated",
+          "focus": true,
+          "clear": true
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "Углублённый: обновить стенды (t01, s01, s02)",
+        "type": "shell",
+        "command": "pwsh",
+        "args": [
+          "-NoProfile",
+          "-File",
+          "${workspaceFolder:Infrastructure}/stand/azcli/upgrade-advanced.ps1",
+          "-Students",
+          "${input:advStands}",
+          "-Wait"
+        ],
+        "problemMatcher": []
+      },
+      {
+        "label": "Углублённый: собрать презентации",
+        "type": "shell",
+        "command": "pwsh",
+        "args": [
+          "-NoProfile",
+          "-File",
+          "${workspaceFolder:Углублённый курс}/presentations/build.ps1"
+        ],
+        "problemMatcher": []
       }
     ],
     "inputs": [
@@ -222,10 +289,49 @@
         "default": "1"
       },
       {
+        "id": "demoModuleAdv",
+        "type": "pickString",
+        "description": "Модуль углублённого курса",
+        "options": [
+          {
+            "label": "1. Git",
+            "value": "1"
+          },
+          {
+            "label": "2. Terraform и Ansible",
+            "value": "2"
+          },
+          {
+            "label": "3. GitLab CI/CD",
+            "value": "3"
+          },
+          {
+            "label": "4. Мониторинг и журналы",
+            "value": "4"
+          },
+          {
+            "label": "5. Kubernetes",
+            "value": "5"
+          }
+        ],
+        "default": "1"
+      },
+      {
         "id": "demoSteps",
         "type": "promptString",
         "description": "Шаги: пусто — все, 3 — с третьего, 3-4 — диапазон, -l — список, -a — без пауз",
         "default": ""
+      },
+      {
+        "id": "advStands",
+        "type": "pickString",
+        "description": "Стенды",
+        "options": [
+          "t01",
+          "s01,s02",
+          "t01,s01,s02"
+        ],
+        "default": "t01"
       }
     ]
   }

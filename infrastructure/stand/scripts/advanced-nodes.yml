@@ -1,0 +1,33 @@
+# Узлы node1/node2 для углублённого курса: Docker и доверие к реестру GitLab (ЛР 3 — цели развёртывания).
+# Запускается из install-advanced.sh от имени слушателя:
+#   ansible-playbook -i ~/labs/lab3/inventory.ini advanced-nodes.yml -e registry=10.10.1.10:5050
+- name: Docker на управляемых узлах
+  hosts: all
+  become: true
+  vars:
+    registry: 10.10.1.10:5050
+  tasks:
+    - name: Docker Engine из репозитория Ubuntu (как в роли docker базового курса)
+      ansible.builtin.apt:
+        name: [docker.io, docker-compose-v2, python3-docker]
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Реестр GitLab по HTTP
+      ansible.builtin.copy:
+        dest: /etc/docker/daemon.json
+        content: "{{ {'insecure-registries': [registry], 'log-driver': 'json-file', 'log-opts': {'max-size': '10m', 'max-file': '3'}} | to_nice_json }}\n"
+        mode: "0644"
+      register: daemon
+
+    - name: Перезапуск Docker при изменении настроек
+      ansible.builtin.systemd_service:
+        name: docker
+        state: restarted
+      when: daemon.changed
+
+    - name: Пользователь в группе docker
+      ansible.builtin.user:
+        name: "{{ ansible_user }}"
+        groups: docker
+        append: true
