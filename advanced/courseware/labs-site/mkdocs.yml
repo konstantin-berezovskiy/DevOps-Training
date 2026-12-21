@@ -1,0 +1,43 @@
+site_name: "DevOps для инженеров. Углублённый уровень — лабораторные работы"
+site_description: Лабораторные работы курса «DevOps для инженеров. Углублённый уровень» (40 ак. ч.)
+docs_dir: docs
+theme:
+  name: material
+  language: ru
+  features:
+    - content.code.copy
+    - content.tabs.link
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+  palette:
+    - scheme: default
+      primary: deep purple
+      accent: teal
+      toggle: { icon: material/weather-night, name: Тёмная тема }
+    - scheme: slate
+      primary: deep purple
+      accent: teal
+      toggle: { icon: material/weather-sunny, name: Светлая тема }
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight: { anchor_linenums: true }
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed: { alternate_style: true }
+  - pymdownx.tasklist: { custom_checkbox: true }
+  - attr_list
+  - md_in_html
+  - tables
+  - toc: { permalink: true }
+nav:
+  - Начало: index.md
+  - Стенд и подключение: stand.md
+  - Лабораторные работы:
+      - "ЛР 1. Git": labs/lab1.md
+      - "ЛР 2. Terraform и Ansible": labs/lab2.md
+      - "ЛР 3. GitLab CI/CD": labs/lab3.md
+      - "ЛР 4. Мониторинг и журналы": labs/lab4.md
+      - "ЛР 5. Kubernetes": labs/lab5.md

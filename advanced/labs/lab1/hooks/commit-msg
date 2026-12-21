@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# ЛР 1, задание 6: сообщение коммита в формате Conventional Commits: <тип>(<область>): <описание>
+# Типы: feat fix docs style refactor test chore ci build perf revert
+msg=$(head -1 "$1")
+re='^(feat|fix|docs|style|refactor|test|chore|ci|build|perf|revert)(\([a-z0-9-]+\))?!?: .{3,}'
+if [[ ! $msg =~ $re ]] && [[ ! $msg =~ ^Merge ]]; then
+  echo "Коммит отклонён: «$msg»"
+  echo "Нужно: <тип>(<область>): <описание>, например: feat(api): добавить поиск товаров"
+  exit 1
+fi

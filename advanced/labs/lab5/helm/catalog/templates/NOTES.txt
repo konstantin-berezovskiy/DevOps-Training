@@ -1,0 +1,7 @@
+«Каталог» {{ .Values.image.tag | default .Chart.AppVersion }} установлен как релиз {{ .Release.Name }} в пространство {{ .Release.Namespace }}.
+
+Открыть приложение:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "catalog.fullname" . }} 8080:{{ .Values.service.port }}
+  curl localhost:8080/health
+
+Проверка релиза: helm test {{ .Release.Name }} -n {{ .Release.Namespace }}

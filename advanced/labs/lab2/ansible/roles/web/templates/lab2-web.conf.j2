@@ -1,0 +1,6 @@
+# Сгенерировано Ansible (роль web, ЛР 2)
+server {
+    listen {{ web_port }};
+    root {{ web_root }};
+    location = /health { default_type application/json; }
+}

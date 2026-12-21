@@ -1,0 +1,64 @@
+# ЛР 5, задание 2: «Каталог» в Kubernetes — ConfigMap, Deployment с пробами и ресурсами, Service.
+#   kubectl apply -f catalog.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: catalog
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catalog-config
+  namespace: catalog
+data:
+  APP_ENV: minikube
+  APP_COLOR: "#2e7d32"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog
+  namespace: catalog
+  labels: { app: catalog }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: catalog }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  template:
+    metadata:
+      labels: { app: catalog, version: v1 }
+    spec:
+      containers:
+        - name: catalog
+          image: catalog:1.0
+          imagePullPolicy: IfNotPresent       # образ собран прямо в Minikube (minikube image build)
+          ports:
+            - { name: http, containerPort: 8000 }
+          envFrom:
+            - configMapRef: { name: catalog-config }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog
+  namespace: catalog
+spec:
+  selector: { app: catalog }
+  ports:
+    - { name: http, port: 80, targetPort: http }

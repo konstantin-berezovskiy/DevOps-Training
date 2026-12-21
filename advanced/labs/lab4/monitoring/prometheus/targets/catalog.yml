@@ -1,0 +1,5 @@
+# Экземпляры «Каталога», развёрнутые конвейером ЛР 3
+- targets: ["10.10.1.11:8000"]
+  labels: { env: staging }
+- targets: ["10.10.1.12:8000"]
+  labels: { env: production }

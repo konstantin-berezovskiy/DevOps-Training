@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# ЛР 1, задание 6: перед коммитом проверить Python-файлы линтером ruff.
+# Установка: cp ~/course/advanced/labs/lab1/hooks/pre-commit .git/hooks/ && chmod +x .git/hooks/pre-commit
+files=$(git diff --cached --name-only --diff-filter=ACM -- '*.py')
+[ -z "$files" ] && exit 0
+if ! command -v ruff >/dev/null; then
+  echo "pre-commit: ruff не найден (pip install ruff в .venv), проверка пропущена"; exit 0
+fi
+echo "pre-commit: ruff check $files"
+ruff check $files || { echo "Коммит отклонён: исправьте замечания ruff (или git commit --no-verify)"; exit 1; }

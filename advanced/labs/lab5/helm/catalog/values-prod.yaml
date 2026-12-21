@@ -1,0 +1,7 @@
+replicaCount: 3
+app:
+  env: prod
+  color: "#c62828"
+autoscaling:
+  enabled: true
+  minReplicas: 3

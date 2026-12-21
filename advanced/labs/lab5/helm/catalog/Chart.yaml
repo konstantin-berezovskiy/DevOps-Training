@@ -1,0 +1,6 @@
+apiVersion: v2
+name: catalog
+description: Учебное приложение «Каталог» (ЛР 5 углублённого курса DevOps)
+type: application
+version: 0.1.0          # версия чарта
+appVersion: "1.0"       # версия приложения (тег образа по умолчанию)

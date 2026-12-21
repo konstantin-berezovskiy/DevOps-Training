@@ -1,0 +1,81 @@
+# Мониторинг ЛР 4: Prometheus, Alertmanager, Grafana, node-exporter, cAdvisor и приложение «Каталог».
+# Запуск: docker compose up -d      Остановка: docker compose down (данные в томах сохраняются)
+name: monitoring
+services:
+  prometheus:
+    image: prom/prometheus:${PROMETHEUS_VERSION:-v3.17.0}
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle          # перечитать конфигурацию: curl -X POST localhost:9090/-/reload
+    ports: ["9090:9090"]
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+
+  alertmanager:
+    image: prom/alertmanager:${ALERTMANAGER_VERSION:-v0.35.1}
+    restart: unless-stopped
+    ports: ["9093:9093"]
+    volumes:
+      - ./alertmanager:/etc/alertmanager:ro
+
+  # Получатель уведомлений: печатает в журнал всё, что прислал Alertmanager (docker logs alert-receiver)
+  alert-receiver:
+    image: python:3.12-slim
+    container_name: alert-receiver
+    restart: unless-stopped
+    command: ["python", "-u", "/receiver.py"]
+    volumes:
+      - ./alertmanager/receiver.py:/receiver.py:ro
+
+  grafana:
+    image: grafana/grafana:${GRAFANA_VERSION:-13.4.0}
+    restart: unless-stopped
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-devops}
+      GF_USERS_DEFAULT_LANGUAGE: ru-RU
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+
+  node-exporter:
+    image: prom/node-exporter:${NODE_EXPORTER_VERSION:-v1.13.1}
+    restart: unless-stopped
+    command: ["--path.rootfs=/host"]
+    pid: host
+    volumes:
+      - /:/host:ro,rslave
+
+  cadvisor:
+    image: ghcr.io/google/cadvisor:${CADVISOR_VERSION:-v0.61.1}
+    restart: unless-stopped
+    privileged: true
+    command: ["--docker_only=true", "--housekeeping_interval=15s"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+
+  # Приложение «Каталог»: метрики /metrics; журнал JSON уходит в ELK (метка logging=elk).
+  # Образ собирается заранее: docker build -t catalog:1.0 ~/course/advanced/labs/app
+  catalog:
+    image: catalog:${CATALOG_TAG:-1.0}
+    restart: unless-stopped
+    ports: ["8000:8000"]
+    labels:
+      logging: elk
+    environment:
+      APP_ENV: lab4
+      FAIL_RATE: ${FAIL_RATE:-0}
+      SLOW_MS: ${SLOW_MS:-0}
+
+volumes:
+  prometheus-data:
+  grafana-data:

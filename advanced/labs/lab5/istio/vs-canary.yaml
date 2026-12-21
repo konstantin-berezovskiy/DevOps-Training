@@ -1,0 +1,19 @@
+# Канареечный выпуск: 80% трафика на v1, 20% на v2; заголовок x-canary: true — всегда на v2
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: catalog
+spec:
+  hosts: ["*"]
+  gateways: [catalog-gateway]   # hosts "*" допустим только для шлюза; для трафика внутри сети укажите hosts: [catalog] и gateways: [mesh]
+  http:
+    - match:
+        - headers:
+            x-canary: { exact: "true" }
+      route:
+        - destination: { host: catalog, subset: v2 }
+    - route:
+        - destination: { host: catalog, subset: v1 }
+          weight: 80
+        - destination: { host: catalog, subset: v2 }
+          weight: 20

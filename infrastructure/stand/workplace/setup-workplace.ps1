@@ -19,7 +19,8 @@ param(
     [Parameter(Mandatory)] [string]    $MyStand,
     [string] $ProjectPath = 'C:\Projects\DevOps\DevOps-Training',
     [string] $StandUser   = 'student',
-    [string] $LocalStandKey = 'C:\DevOpsStand\keys\stand'   # ключ локального стенда Hyper-V, если он есть
+    [string] $LocalStandKey = 'C:\DevOpsStand\keys\stand',   # ключ локального стенда Hyper-V, если он есть
+    [switch] $Advanced       # добавить workspace и ярлык углублённого курса (~/advanced, ~/course/advanced)
 )
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -110,13 +111,32 @@ $pw = [ordered]@{
 }
 [IO.File]::WriteAllText($practice, ($pw | ConvertTo-Json -Depth 5), $utf8)
 
+# Углублённый курс: рабочая папка ~/advanced, описания и файлы ЛР в ~/course/advanced (upgrade-advanced.ps1)
+$practiceAdv = Join-Path $ProjectPath "Практика углублённый $MyStand.local.code-workspace"
+if ($Advanced) {
+    $pa = [ordered]@{
+        folders  = @(
+            [ordered]@{ name = "Стенд $MyStand (~/advanced)"; uri = "$base/advanced" },
+            [ordered]@{ name = 'Описания ЛР (углублённый)'; uri = "$base/course/advanced/docs" },
+            [ordered]@{ name = 'Файлы и решения ЛР (углублённый)'; uri = "$base/course/advanced/labs" })
+        remoteAuthority = "ssh-remote+$MyStand"
+        settings = [ordered]@{
+            'terminal.integrated.cwd' = "/home/$StandUser/advanced"; 'files.eol' = "`n"
+            'markdown.preview.breaks' = $true
+            'workbench.editorAssociations' = @{ '**/course/advanced/docs/**/*.md' = 'vscode.markdown.preview.editor' }
+        }
+    }
+    [IO.File]::WriteAllText($practiceAdv, ($pa | ConvertTo-Json -Depth 5), $utf8)
+}
+
 # --- Ярлыки -------------------------------------------------------------------
 $shell = New-Object -ComObject WScript.Shell
 $desk  = [Environment]::GetFolderPath('Desktop')
 $exe   = Join-Path $env:ProgramFiles 'Microsoft VS Code\Code.exe'
 foreach ($s in @(
     @{ n = 'DevOps — материалы курса'; a = "`"$ProjectPath\DevOps-Training.code-workspace`"" },
-    @{ n = "DevOps — практика ($MyStand)"; a = "`"$practice`"" })) {
+    @{ n = "DevOps — практика ($MyStand)"; a = "`"$practice`"" }) + $(if ($Advanced) {
+    @{ n = "DevOps углублённый — практика ($MyStand)"; a = "`"$practiceAdv`"" } })) {
     $lnk = $shell.CreateShortcut((Join-Path $desk "$($s.n).lnk"))
     $lnk.TargetPath = $exe; $lnk.Arguments = $s.a; $lnk.WorkingDirectory = $ProjectPath; $lnk.Save()
 }

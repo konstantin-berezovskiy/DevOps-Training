@@ -1,0 +1,40 @@
+groups:
+  - name: availability
+    rules:
+      - alert: InstanceDown
+        expr: up == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} ({{ $labels.job }}) недоступен"
+          description: "Prometheus не может снять метрики с {{ $labels.instance }} больше минуты."
+
+  - name: catalog
+    rules:
+      - alert: CatalogHighErrorRate
+        expr: job:app_errors:ratio5m > 0.05
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "Доля ошибок «Каталога» ({{ $labels.env }}) {{ $value | humanizePercentage }}"
+      - alert: CatalogSlow
+        expr: job:app_latency:p95_5m > 0.5
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "p95 времени ответа «Каталога» ({{ $labels.env }}) {{ $value | humanizeDuration }}"
+
+  - name: nodes
+    rules:
+      - alert: HostHighCpu
+        expr: 100 * (1 - avg by (instance, host) (rate(node_cpu_seconds_total{mode="idle"}[2m]))) > 85
+        for: 3m
+        labels: { severity: warning }
+        annotations:
+          summary: "Загрузка CPU {{ $labels.host }} {{ $value | printf \"%.0f\" }}%"
+      - alert: HostDiskSpaceLow
+        expr: node_filesystem_avail_bytes{mountpoint=~"/|/host",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes < 0.15
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Свободно меньше 15% диска на {{ $labels.host }}"

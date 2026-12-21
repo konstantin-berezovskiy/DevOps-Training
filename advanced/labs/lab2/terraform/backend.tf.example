@@ -1,0 +1,9 @@
+# Задание 4: удалённое состояние. Переименуйте в backend.tf и выполните:
+#   terraform init -migrate-state -backend-config=state.hcl
+# Файл state.hcl создаёт конфигурация state/ (terraform -chdir=state apply).
+terraform {
+  backend "azurerm" {
+    use_msi = true
+    key     = "lab2.terraform.tfstate"
+  }
+}

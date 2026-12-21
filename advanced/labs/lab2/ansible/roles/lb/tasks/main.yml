@@ -1,0 +1,28 @@
+- name: nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Конфигурация балансировщика (upstream из группы web)
+  ansible.builtin.template:
+    src: lb.conf.j2
+    dest: /etc/nginx/sites-available/lab2-lb
+    mode: "0644"
+  notify: Перезагрузить nginx
+
+- name: Включить балансировщик
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/lab2-lb
+    dest: /etc/nginx/sites-enabled/lab2-lb
+    state: link
+  notify: Перезагрузить nginx
+
+- name: Проверить конфигурацию nginx до перезагрузки
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: nginx запущен
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

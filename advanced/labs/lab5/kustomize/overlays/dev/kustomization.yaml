@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: catalog-dev
+namePrefix: dev-
+resources:
+  - ../../base
+  - namespace.yaml
+configMapGenerator:
+  - name: catalog-config
+    behavior: merge
+    literals:
+      - APP_ENV=dev
+      - APP_COLOR=#f57c00

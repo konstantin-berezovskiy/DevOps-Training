@@ -1,0 +1,15 @@
+# Сгенерировано Ansible: балансировка между серверами группы web
+upstream lab2_web {
+{% for host in groups['web'] %}
+    server {{ hostvars[host].private_ip }}:{{ web_port }} max_fails=2 fail_timeout=10s;  # {{ host }}
+{% endfor %}
+}
+
+server {
+    listen {{ lb_port }};
+    add_header X-Upstream $upstream_addr always;
+    location / {
+        proxy_pass http://lab2_web;
+        proxy_next_upstream error timeout http_502 http_503;
+    }
+}

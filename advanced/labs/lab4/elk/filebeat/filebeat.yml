@@ -1,0 +1,21 @@
+# Filebeat ЛР 4: журналы контейнеров Docker -> Logstash
+filebeat.inputs:
+  - type: filestream
+    id: docker-containers
+    paths:
+      - /var/lib/docker/containers/*/*.log
+    parsers:
+      - container: ~            # формат json-file драйвера Docker: {"log": ..., "stream": ..., "time": ...}
+
+processors:
+  - add_docker_metadata: ~      # имя контейнера, образ, метки
+  - drop_event:
+      when:
+        not:
+          equals:
+            container.labels.logging: elk
+
+output.logstash:
+  hosts: ["logstash:5044"]
+
+logging.level: warning
