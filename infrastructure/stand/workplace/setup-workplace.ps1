@@ -92,12 +92,21 @@ $settings = [ordered]@{
 }
 [IO.File]::WriteAllText($settingsPath, ($settings | ConvertTo-Json -Depth 5), $utf8)
 
-# --- Workspace практики: папка ~/labs на своём стенде -------------------------
+# --- Workspace практики: рабочая папка ~/labs, описания ЛР и демо-скрипты на своём стенде ---
+# Описания и демо-скрипты копирует на стенд sync-demo.ps1 (в ~/course/docs и ~/course/labs).
 $practice = Join-Path $ProjectPath "Практика $MyStand.local.code-workspace"
+$base = "vscode-remote://ssh-remote+$MyStand/home/$StandUser"
 $pw = [ordered]@{
-    folders  = @(@{ name = "Стенд $MyStand (~/labs)"; uri = "vscode-remote://ssh-remote+$MyStand/home/$StandUser/labs" })
+    folders  = @(
+        [ordered]@{ name = "Стенд $MyStand (~/labs)"; uri = "$base/labs" },
+        [ordered]@{ name = 'Описания лабораторных работ'; uri = "$base/course/docs" },
+        [ordered]@{ name = 'Демо-скрипты'; uri = "$base/course/labs/demo" })
     remoteAuthority = "ssh-remote+$MyStand"
-    settings = [ordered]@{ 'terminal.integrated.cwd' = "/home/$StandUser/labs"; 'files.eol' = "`n" }
+    settings = [ordered]@{
+        'terminal.integrated.cwd' = "/home/$StandUser/labs"; 'files.eol' = "`n"
+        'markdown.preview.breaks' = $true
+        'workbench.editorAssociations' = @{ '**/course/docs/**/*.md' = 'vscode.markdown.preview.editor' }
+    }
 }
 [IO.File]::WriteAllText($practice, ($pw | ConvertTo-Json -Depth 5), $utf8)
 

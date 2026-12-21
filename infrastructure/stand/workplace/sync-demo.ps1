@@ -1,7 +1,7 @@
-<#
+﻿<#
 .SYNOPSIS
-  Копирует материалы лабораторных работ (папка labs/ проекта) на стенд для демонстрации.
-  На стенде они появляются в ~/course/labs (каталог ~/labs, где работают «как слушатель», не трогается).
+  Копирует на стенд материалы лабораторных: labs/ (файлы, решения, демо-скрипты) и описания
+  (courseware/labs-site/docs). На стенде они появляются в ~/course/labs и ~/course/docs (каталог ~/labs, где работают «как слушатель», не трогается).
 .EXAMPLE
   .\sync-demo.ps1                       # на стенд devops-t01
 .EXAMPLE
@@ -18,12 +18,12 @@ $tar = Join-Path $env:TEMP "devops-labs-$PID.tar"
 try {
     # Файлы для Linux в рабочем дереве уже с LF (.gitattributes), поэтому копируем как есть
     & "$env:SystemRoot\System32\tar.exe" -cf $tar -C $root `
-        --exclude=.terraform --exclude='*.tfstate*' --exclude=__pycache__ --exclude=bin --exclude=obj labs
+        --exclude=.terraform --exclude='*.tfstate*' --exclude=__pycache__ --exclude=bin --exclude=obj labs -C (Join-Path $root 'courseware\labs-site') docs
     if ($LASTEXITCODE) { throw 'tar завершился с ошибкой' }
-    $prep = if ($Clean) { "rm -rf ~/$RemoteDir/labs; " } else { '' }
+    $prep = if ($Clean) { "rm -rf ~/$RemoteDir/labs ~/$RemoteDir/docs; " } else { '' }
     scp -q $tar "${SshHost}:/tmp/devops-labs.tar"
     if ($LASTEXITCODE) { throw "scp на $SshHost завершился с ошибкой" }
-    ssh $SshHost "${prep}mkdir -p ~/$RemoteDir && tar -xf /tmp/devops-labs.tar -C ~/$RemoteDir && rm -f /tmp/devops-labs.tar && find ~/$RemoteDir/labs -name '*.sh' -exec chmod +x {} + && du -sh ~/$RemoteDir/labs"
+    ssh $SshHost "${prep}mkdir -p ~/$RemoteDir && tar -xf /tmp/devops-labs.tar -C ~/$RemoteDir && rm -f /tmp/devops-labs.tar && find ~/$RemoteDir/labs -name '*.sh' -exec chmod +x {} + && du -sh ~/$RemoteDir/labs ~/$RemoteDir/docs"
     if ($LASTEXITCODE) { throw "ssh $SshHost завершился с ошибкой" }
     Write-Host "Готово: ${SshHost}:~/$RemoteDir/labs"
 } finally { Remove-Item $tar -ErrorAction SilentlyContinue }
