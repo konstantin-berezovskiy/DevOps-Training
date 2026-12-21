@@ -35,3 +35,7 @@ infrastructure/stand/**/out/
 *.local.code-workspace
 courseware/labs-site/site/
 __pycache__/
+
+# practice/: ссылки на материалы (automation/setup-practice-folder.ps1)
+practice/*
+!practice/README.md

@@ -1,6 +1,10 @@
 {
   "folders": [
     {
+      "name": "DevOps — практика",
+      "path": "practice"
+    },
+    {
       "name": "Лабораторные работы (описания)",
       "path": "courseware/labs-site/docs"
     },
