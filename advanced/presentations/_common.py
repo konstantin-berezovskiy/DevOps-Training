@@ -9,7 +9,14 @@ FOOTER = "DevOps для инженеров. Углублённый уровен�
 
 
 def new_deck(label):
-    return Deck(sys.argv[1], label, footer=FOOTER)
+    d = Deck(sys.argv[1], label, footer=FOOTER)
+    # Пояснения к слайдам: moduleN_desc.py рядом со скриптом moduleN.py
+    name = os.path.splitext(os.path.basename(sys.argv[0]))[0]
+    try:
+        d.descs = __import__(f"{name}_desc").DESC
+    except ImportError:
+        pass
+    return d
 
 
 def save(d):

@@ -79,27 +79,18 @@ module "vm" {                 # в облаке: модуль на каждый 
     "count — по индексу: удаление из середины сдвигает всё",
     "for + flatten строят группы Ansible из карты",
     "В ЛР 2 серверы — узлы стенда, Terraform создаёт сеть и описывает их",
-], size=11)
+])
 
 d.code("Проверки", "validation, precondition, check", """variable "servers" {
   validation {
-    condition = alltrue([for s in values(var.servers) :
-      alltrue([for r in s.roles : contains(["web", "lb", "db"], r)])])
+    condition = alltrue([for s in values(var.servers) : alltrue(
+      [for r in s.roles : contains(["web", "lb", "db"], r)])])
     error_message = "Роли сервера: web, lb или db."
   }
   validation {
     condition = length([for s in values(var.servers) : s
                         if contains(s.roles, "lb")]) == 1
     error_message = "Роль lb должна быть ровно у одного сервера."
-  }
-}
-
-resource "azurerm_linux_virtual_machine" "this" {
-  lifecycle {
-    precondition {            # условие на ресурс
-      condition     = startswith(var.size, "Standard_B")
-      error_message = "Только серия B."
-    }
   }
 }
 
@@ -111,9 +102,9 @@ check "lb_responds" {
   }
 }""", side=[
     "validation — входные переменные",
-    "precondition / postcondition — ресурсы и данные",
+    "precondition / postcondition — в lifecycle ресурса: условия на его параметры и результат",
     "check — проверка работающей системы, не останавливает apply",
-], size=11)
+])
 
 d.table("Состояние Terraform", None, ["Вопрос", "Решение"], [
     ["Где хранить", "Удалённый backend: azurerm (Blob), s3, gcs, HTTP, Terraform Cloud"],
@@ -134,7 +125,6 @@ d.table("Работа с состоянием и дрейфом", None, ["Ком
 ], col_w=[4.3, 7.75], notes="Блоки import/moved/removed в коде лучше команд state: проходят ревью и видны в плане.")
 
 d.code("terraform test", "Модульные тесты без облака", """mock_provider "azurerm" {}
-
 override_module {
   target  = module.network
   outputs = { nsg_name = "nsg" }
@@ -142,12 +132,10 @@ override_module {
 
 run "scale_out" {
   command = apply
-  variables {
-    servers = {
-      node1       = { address = "10.10.1.11", roles = ["web", "lb"] }
-      node2       = { address = "10.10.1.12", roles = ["web"] }
-      workstation = { address = "10.10.1.10", roles = ["web"] } }
-  }
+  variables { servers = {
+    node1       = { address = "10.10.1.11", roles = ["web", "lb"] }
+    node2       = { address = "10.10.1.12", roles = ["web"] }
+    workstation = { address = "10.10.1.10", roles = ["web"] } } }
   assert {
     condition     = length(local.groups["web"]) == 3
     error_message = "В группе web должно быть 3 сервера"
@@ -164,7 +152,7 @@ run "reject_bad_role" {
     "override_module — подмена выводов",
     "expect_failures — негативные тесты",
     "Запуск в CI до plan",
-], size=11)
+])
 
 d.section("Ansible глубже", "Роли, шаблоны, обработчики")
 
@@ -249,7 +237,7 @@ resource "terraform_data" "ansible" {
     "Инвентарь всегда соответствует инфраструктуре",
     "Изменился состав — Ansible запускается заново",
     "В конвейере чаще отдельные задания: terraform → ansible",
-], size=12)
+])
 
 d.process("ЛР 2: что предстоит сделать", "5 академических часов, песочница Azure и узлы стенда", [
     ("Terraform", "Сеть, NSG, карта серверов"),

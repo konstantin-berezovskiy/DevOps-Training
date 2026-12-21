@@ -36,6 +36,9 @@ class Deck:
         self._rebrand()
         self.W = self.prs.slide_width
         self.n = 0
+        self.descs = {}       # {заголовок слайда: пояснение} — пояснение выводится полосой внизу слайда
+        self._used = set()
+        self._desc = None
 
     # ---------- подготовка шаблона ----------
     def _strip_slides(self):
@@ -169,8 +172,8 @@ class Deck:
         if size is None:  # крупнейший кегль, при котором код помещается в блок
             wpt = (w - Inches(0.5)) / 12700; hpt = (h - Inches(0.45)) / 12700
             maxlen = max(len(l) for l in lines_)
-            size = int(min(16, wpt / (0.62 * maxlen), hpt / (1.32 * nlines)))
-        h = min(h, Inches(0.45 + nlines * size * 1.32 / 72))  # высота по содержимому
+            size = int(min(16, wpt / (0.62 * maxlen), hpt / (1.45 * nlines)))
+        h = min(h, Inches(0.45 + nlines * size * 1.45 / 72))  # высота по содержимому
         self.box(slide, x, y, w, h, CODE_BG, radius=0.03)
         tb = slide.shapes.add_textbox(x + Inches(0.25), y + Inches(0.2), w - Inches(0.5), h - Inches(0.4))
         tf = tb.text_frame; tf.word_wrap = True
@@ -184,12 +187,31 @@ class Deck:
         return tb
 
     def _content(self, title, subtitle=None, notes=None):
+        self._desc = self.descs.get(title)
+        if self._desc: self._used.add(title)
         s = self._slide(L_CONTENT, notes)
         s.shapes.title.text = title
         self._set(self._ph(s, 14), subtitle or "")
         self._clear_empty_ph(s)
         self._footer(s)
         return s
+
+    DESC_TOP = Inches(5.85)
+
+    def _desc_band(self, slide, y=None, x=None, w=None):
+        """Полоса пояснения внизу слайда (или в заданной области справа)."""
+        text = self._desc
+        if not text: return
+        if x is not None:  # колонка справа
+            self.box(slide, x, y, w, Inches(6.8) - y, TINTS[4], radius=0.04)
+            self.text(slide, x + Inches(0.2), y + Inches(0.2), w - Inches(0.4), Inches(6.6) - y, text, size=14, color=DARK)
+            return
+        y = y or self.DESC_TOP
+        h = Inches(6.85) - y
+        self.box(slide, Inches(0.64), y, Inches(12.05), h, TINTS[4], radius=0.06)
+        bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.64), y + Inches(0.12), Inches(0.07), h - Inches(0.24))
+        bar.fill.solid(); bar.fill.fore_color.rgb = ACCENTS[0]; bar.line.fill.background(); bar.shadow.inherit = False
+        self.text(slide, Inches(0.95), y, Inches(11.55), h, text, size=14, color=DARK, anchor=MSO_ANCHOR.MIDDLE, spacing=0)
 
     # ---------- типы слайдов ----------
     def title(self, title, subtitle, notes=None):
@@ -218,16 +240,19 @@ class Deck:
     def bullets(self, title, subtitle, items, notes=None, visual=None):
         """visual: ('stat', big, caption) | ('code', code) | None"""
         s = self._content(title, subtitle, notes)
+        d = bool(self._desc)
         w = Inches(6.6) if visual else Inches(11.8)
-        self.text(s, Inches(0.64), Inches(2.0), w, Inches(4.8), items, size=18, bullets=True, spacing=10)
+        self.text(s, Inches(0.64), Inches(2.0), w, Inches(3.7 if d else 4.8), items, size=17 if d else 18,
+                  bullets=True, spacing=7 if d else 10)
         if visual and visual[0] == "stat":
-            self.box(s, Inches(7.9), Inches(2.0), Inches(4.8), Inches(4.4), TINTS[0])
-            self.text(s, Inches(8.1), Inches(2.4), Inches(4.4), Inches(2.0), visual[1], size=40, bold=True,
+            self.box(s, Inches(7.9), Inches(2.0), Inches(4.8), Inches(3.6 if d else 4.4), TINTS[0])
+            self.text(s, Inches(8.1), Inches(2.2 if d else 2.4), Inches(4.4), Inches(1.8 if d else 2.0), visual[1], size=40, bold=True,
                       color=ACCENTS[0], align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-            self.text(s, Inches(8.2), Inches(4.7), Inches(4.2), Inches(1.4), visual[2], size=16,
+            self.text(s, Inches(8.2), Inches(4.1 if d else 4.7), Inches(4.2), Inches(1.3), visual[2], size=16,
                       color=MUTED, align=PP_ALIGN.CENTER)
         elif visual and visual[0] == "code":
-            self.code_block(s, Inches(7.6), Inches(2.0), Inches(5.1), Inches(4.6), visual[1])
+            self.code_block(s, Inches(7.6), Inches(2.0), Inches(5.1), Inches(3.6 if d else 4.6), visual[1])
+        self._desc_band(s)
         return s
 
     def cards(self, title, subtitle, items, notes=None, numbered=False):
@@ -236,7 +261,8 @@ class Deck:
         n = len(items); cols = n if n <= 4 else 3; rows = 1 if n <= 4 else 2
         gap = Inches(0.3); x0 = Inches(0.64); W = Inches(12.05)
         cw = int((W - gap * (cols - 1)) / cols)
-        ch = Inches(3.2) if rows == 1 else Inches(2.25)
+        d = bool(self._desc)
+        ch = Inches(3.2) if rows == 1 else (Inches(1.72) if d else Inches(2.25))
         for i, (head, body) in enumerate(items):
             r, c = divmod(i, cols)
             x = x0 + (cw + gap) * c; y = Inches(2.0) + (ch + gap) * r
@@ -248,8 +274,11 @@ class Deck:
                 hx = x + Inches(0.25)
             self.text(s, hx, y + Inches(0.25), cw - (hx - x) - Inches(0.2), Inches(0.5), head, size=18, bold=True,
                       color=ACCENTS[i % 4], anchor=MSO_ANCHOR.MIDDLE)
-            self.text(s, x + Inches(0.25), y + Inches(0.9), cw - Inches(0.5), ch - Inches(1.1),
-                      body if isinstance(body, list) else [body], size=15 if cols >= 4 else 16, color=DARK, bullets=isinstance(body, list))
+            by = Inches(0.78) if (d and rows == 2) else Inches(0.9)
+            self.text(s, x + Inches(0.25), y + by, cw - Inches(0.5), ch - by - Inches(0.15),
+                      body if isinstance(body, list) else [body], size=(14 if (d and rows == 2) else (15 if cols >= 4 else 16)),
+                      color=DARK, bullets=isinstance(body, list))
+        self._desc_band(s)
         return s
 
     def two_col(self, title, subtitle, left, right, notes=None):
@@ -257,20 +286,58 @@ class Deck:
         s = self._content(title, subtitle, notes)
         for i, (head, items) in enumerate([left, right]):
             x = Inches(0.64) + Inches(6.2) * i
-            self.box(s, x, Inches(2.0), Inches(5.85), Inches(4.6), TINTS[i])
-            self.text(s, x + Inches(0.3), Inches(2.2), Inches(5.3), Inches(0.5), head, size=20, bold=True, color=ACCENTS[i])
-            self.text(s, x + Inches(0.3), Inches(2.9), Inches(5.3), Inches(3.6), items, size=16, bullets=True, spacing=8)
+            d = bool(self._desc)
+            self.box(s, x, Inches(2.0), Inches(5.85), Inches(3.65 if d else 4.6), TINTS[i])
+            self.text(s, x + Inches(0.3), Inches(2.15 if d else 2.2), Inches(5.3), Inches(0.5), head, size=20, bold=True, color=ACCENTS[i])
+            self.text(s, x + Inches(0.3), Inches(2.75 if d else 2.9), Inches(5.3), Inches(2.8 if d else 3.6), items,
+                      size=15 if d else 16, bullets=True, spacing=6 if d else 8)
+        self._desc_band(s)
         return s
 
     def code(self, title, subtitle, code, notes=None, side=None, size=None):
         """side: список пояснений справа (или None — код на всю ширину)"""
         s = self._content(title, subtitle, notes)
+        d = bool(self._desc)
+        cw = Inches(8.2) if (side or d) else Inches(12.05)
+        if d:  # код по высоте до полосы пояснения, если кегль остаётся читаемым
+            short = self._code_size(cw, Inches(3.75), code) if size is None else size
+            full = self._code_size(cw, Inches(4.85), code) if size is None else size
+            fits = self._code_h(code, short) <= Inches(3.75) and short >= min(full, 11)
         if side:
-            self.code_block(s, Inches(0.64), Inches(1.95), Inches(8.2), Inches(4.85), code, size=size)
-            self.text(s, Inches(9.15), Inches(2.0), Inches(3.55), Inches(4.8), side, size=15, bullets=True, spacing=10)
+            if d and fits:
+                self.code_block(s, Inches(0.64), Inches(1.95), cw, Inches(3.75), code, size=size or short)
+                self.text(s, Inches(9.15), Inches(2.0), Inches(3.55), Inches(3.7), side, size=14, bullets=True, spacing=7)
+                self._desc_band(s)
+            elif d:  # длинный код: пояснение — над пунктами в правой колонке
+                self.code_block(s, Inches(0.64), Inches(1.95), cw, Inches(4.85), code, size=size)
+                lines = -(-len(self._desc) * 13 * 0.5 / 72 // 3.15)
+                dh = Inches(0.3 + lines * 13 * 1.25 / 72)
+                self.box(s, Inches(9.05), Inches(1.95), Inches(3.65), dh, TINTS[4], radius=0.05)
+                self.text(s, Inches(9.2), Inches(2.1), Inches(3.35), dh - Inches(0.2), self._desc, size=13, spacing=0)
+                self.text(s, Inches(9.15), Inches(1.95) + dh + Inches(0.2), Inches(3.55), Inches(4.6) - dh, side,
+                          size=13, bullets=True, spacing=6)
+            else:
+                self.code_block(s, Inches(0.64), Inches(1.95), cw, Inches(4.85), code, size=size)
+                self.text(s, Inches(9.15), Inches(2.0), Inches(3.55), Inches(4.8), side, size=15, bullets=True, spacing=10)
+        elif d and fits:
+            self.code_block(s, Inches(0.64), Inches(1.95), Inches(12.05), Inches(3.75), code, size=size)
+            self._desc_band(s)
+        elif d:
+            self.code_block(s, Inches(0.64), Inches(1.95), cw, Inches(4.85), code, size=size)
+            self._desc_band(s, y=Inches(1.95), x=Inches(9.15), w=Inches(3.55))
         else:
             self.code_block(s, Inches(0.64), Inches(1.95), Inches(12.05), Inches(4.85), code, size=size)
         return s
+
+    @staticmethod
+    def _code_size(w, h, code):
+        lines_ = code.rstrip("\n").split("\n")
+        wpt = (w - Inches(0.5)) / 12700; hpt = (h - Inches(0.45)) / 12700
+        return int(min(16, wpt / (0.62 * max(len(l) for l in lines_)), hpt / (1.45 * len(lines_))))
+
+    @staticmethod
+    def _code_h(code, size):
+        return Inches(0.45 + len(code.rstrip("\n").split("\n")) * size * 1.45 / 72)
 
     def table(self, title, subtitle, header, rows, notes=None, col_w=None, size=14):
         s = self._content(title, subtitle, notes)
@@ -301,13 +368,24 @@ class Deck:
                 cell.margin_left = cell.margin_right = Inches(0.12)
                 cell.margin_top = cell.margin_bottom = Inches(0.06)
                 cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+        if self._desc:
+            widths = [tbl.columns[i].width / 914400 for i in range(nc)]
+            est = 0
+            for r in range(nr):
+                vals = header if r == 0 else rows[r - 1]
+                lines = max(-(-len(v) * size * 0.52 / 72 // max(widths[c] - 0.24, 0.5)) or 1 for c, v in enumerate(vals))
+                est += max(0.5, lines * size * 1.25 / 72 + 0.14)
+            top = Inches(2.0 + est + 0.25)
+            self._desc_band(s, y=max(self.DESC_TOP, top) if top <= Inches(6.0) else Inches(6.0))
         return s
 
     def process(self, title, subtitle, steps, notes=None, caption=None):
         """steps: [(заголовок, текст)] — горизонтальный поток со стрелками"""
         s = self._content(title, subtitle, notes)
         n = len(steps); gap = Inches(0.45); W = Inches(12.05)
-        bw = int((W - gap * (n - 1)) / n); y = Inches(2.3); bh = Inches(3.0)
+        d = bool(self._desc)
+        bw = int((W - gap * (n - 1)) / n); y = Inches(2.3)
+        bh = Inches(2.45) if (d and caption) else Inches(3.0)
         for i, (head, body) in enumerate(steps):
             x = Inches(0.64) + (bw + gap) * i
             self.box(s, x, y, bw, bh, TINTS[i % 4])
@@ -319,9 +397,11 @@ class Deck:
             if i < n - 1:
                 self.arrow(s, x + bw + Inches(0.08), y + int(bh / 2) - Inches(0.15), gap - Inches(0.16), Inches(0.3))
         if caption:
-            self.box(s, Inches(0.64), Inches(5.75), W, Inches(0.8), TINTS[4])
-            self.text(s, Inches(0.9), Inches(5.75), W - Inches(0.5), Inches(0.8), caption, size=15,
+            cy = Inches(4.95) if d else Inches(5.75)
+            self.box(s, Inches(0.64), cy, W, Inches(0.7 if d else 0.8), TINTS[4])
+            self.text(s, Inches(0.9), cy, W - Inches(0.5), Inches(0.7 if d else 0.8), caption, size=15,
                       anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)
+        self._desc_band(s)
         return s
 
     def stack(self, title, subtitle, left, right, notes=None):
@@ -330,7 +410,7 @@ class Deck:
         for k, (cap, layers, kinds) in enumerate([left, right]):
             x0 = Inches(0.9) + Inches(6.2) * k; w = Inches(5.3)
             self.text(s, x0, Inches(1.95), w, Inches(0.45), cap, size=18, bold=True, color=ACCENTS[k], align=PP_ALIGN.CENTER)
-            y = Inches(2.5); lh = Inches(4.2) / len(layers)
+            y = Inches(2.5); lh = Inches(3.2 if self._desc else 4.2) / len(layers)
             for i, (layer, kind) in enumerate(zip(layers, kinds)):
                 if isinstance(layer, list):  # несколько блоков в строке
                     bw = int((w - Inches(0.1) * (len(layer) - 1)) / len(layer))
@@ -341,6 +421,7 @@ class Deck:
                     b = self.box(s, x0, y, w, lh - Inches(0.08), TINTS[kind], radius=0.12)
                     self._center_label(s, b, layer, ACCENTS[kind])
                 y += lh
+        self._desc_band(s)
         return s
 
     def _center_label(self, slide, shape, text, color):
@@ -360,4 +441,7 @@ class Deck:
         return s
 
     def save(self, path):
+        unused = set(self.descs) - self._used
+        if unused:
+            raise SystemExit(f"Пояснения без слайдов: {sorted(unused)}")
         self.prs.save(path)
