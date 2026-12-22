@@ -53,6 +53,9 @@ kubectl version --client; helm version --short; kustomize version; istioctl vers
 !!! warning "Узлы node1 и node2"
     Задание 1 превращает узлы в кластер Kubernetes. Контейнеры Docker из ЛР 3 продолжают работать рядом (оба используют containerd), но развёртывание ЛР 3 на узлы после этого лучше не повторять.
 
+!!! note "Локальный стенд Hyper-V"
+    Задания 2–5 выполняются так же, но сначала установите Kustomize и istioctl. Для задания 1 узлам нужно не меньше 2 vCPU (по умолчанию у них 1): выключите `devops-node1` и `devops-node2` и выполните на сервере `Set-VMProcessor devops-node1,devops-node2 -Count 2`. Вместо `10.10.1.11` используйте `192.168.56.11`.
+
 ---
 
 ## Задание 1. Кластер kubeadm на node1 и node2
@@ -129,6 +132,7 @@ kubectl describe node node1 | grep -i taint
 
 ```bash
 minikube start -p adv --cpus=4 --memory=8g            # 2-3 минуты
+minikube -p adv addons enable metrics-server          # метрики для HPA в задании 3
 kubectl config get-contexts                            # текущий контекст — adv
 minikube -p adv image build -t catalog:1.0 ~/course/advanced/labs/app
 minikube -p adv image ls | grep catalog
@@ -158,7 +162,7 @@ kill %1
 ```
 
 !!! success "Проверка задания 2"
-    `curl localhost:8080/health` возвращает `"env":"minikube"`; после `rollout undo` в истории ревизий 3 записи.
+    `curl localhost:8080/health` возвращает `"env":"minikube"`; после `rollout undo` в истории две ревизии, 2 и 3: откат не создаёт копию, а переносит ревизию 1 в конец списка под номером 3.
 
 ---
 
@@ -296,7 +300,7 @@ sleep 10                                   # istiod раздаёт новую к
 for i in $(seq 20); do curl -s -o /dev/null -w "%{http_code} %{time_total}\n" localhost:18080/health; done
 ```
 
-Половина запросов задерживается на 2 с и обрывается по таймауту 1 с (`504`), часть получает `503`; повторы (`retries`) скрывают часть сбоев. Так проверяют, как система ведёт себя при отказах зависимостей. Верните маршрутизацию: `kubectl -n catalog-mesh apply -f vs-canary.yaml`.
+Около половины запросов отвечает на 2 с позже, примерно каждый десятый получает `503`. Обратите внимание: `timeout: 1s` и `retries` из того же VirtualService задержку не обрывают и отказы не скрывают (`504` нет). Envoy вносит отказ раньше, чем маршрутизатор начинает отсчёт таймаута и повторов, поэтому устойчивость проверяют на вызывающем сервисе, а не на этом же маршруте. Так проверяют, как система ведёт себя при отказах зависимостей. Верните маршрутизацию: `kubectl -n catalog-mesh apply -f vs-canary.yaml`.
 
 ### 5.4. mTLS и наблюдаемость
 

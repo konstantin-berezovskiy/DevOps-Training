@@ -12,7 +12,7 @@ step "0. образы"
 cd "$L/lab1/app" 2>/dev/null || cd ~/labs/lab1/app
 [ -f Dockerfile ] || cp "$L/lab1/solution/Dockerfile" "$L/lab1/solution/.dockerignore" .
 docker build -q -t hello:1.0 . >/dev/null && docker build -q -t hello:2.0 -f "$L/lab2/hello/Dockerfile.v2" . >/dev/null && ok hello images || bad hello images
-docker image inspect eshopweb:1.0 eshoppublicapi:1.0 >/dev/null 2>&1 || { echo "нет образов eShop — сборка"; (cd ~/EshopOnWebDN11 && docker compose -f compose.lab.yaml build -q) ; }
+docker image inspect eshopweb:1.0 eshoppublicapi:1.0 >/dev/null 2>&1 || { echo "нет образов eShop — сборка"; (cd "$([ -d ~/labs/lab1/eshop/src ] && echo ~/labs/lab1/eshop || echo ~/EshopOnWebDN11)" && docker compose -f compose.lab.yaml build -q) ; }
 s=$(date +%s); minikube image load hello:1.0 hello:2.0 eshopweb:1.0 eshoppublicapi:1.0 && ok "image load $(( $(date +%s)-s )) c" || bad image load
 H="$L/lab2/hello"
 step "1. pod"
@@ -49,6 +49,7 @@ kubectl set image deployment/hello hello=hello:2.0 >/dev/null
 kubectl annotate deployment/hello kubernetes.io/change-cause="Версия 2.0" --overwrite >/dev/null
 kubectl rollout status deploy/hello --timeout=180s >/dev/null; kill $P 2>/dev/null; wait $P 2>/dev/null
 nb=$(grep -vc 200 /tmp/poll.txt); [ "$nb" = 0 ] && ok "rolling update без ошибок ($(wc -l </tmp/poll.txt) запросов)" || bad "rolling update: $nb не-200"
+for i in $(seq 20); do grep -q '"2.0"' <<<"$(curl -s http://$(minikube ip):30080/health)" && break; sleep 2; done  # старые поды до 30 с в Terminating
 curl -s http://$(minikube ip):30080/health | grep -q '"2.0"' && ok version 2.0 || bad version 2.0
 kubectl set image deployment/hello hello=hello:3.0 >/dev/null
 kubectl rollout status deploy/hello --timeout=40s >/dev/null 2>&1 && bad "3.0 неожиданно прошёл" || ok "3.0 завис как ожидалось"

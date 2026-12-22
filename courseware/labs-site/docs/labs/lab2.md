@@ -77,7 +77,7 @@ docker images | grep -E "hello|eshop"
 Образы `eshopweb:1.0` и `eshoppublicapi:1.0` остались после ЛР 1. Если их нет, соберите заново (5–7 минут, можно параллельно с заданием 1):
 
 ```bash
-cd ~/EshopOnWebDN11 && docker compose -f compose.lab.yaml build
+cd ~/labs/lab1/eshop && docker compose -f compose.lab.yaml build
 ```
 
 Загрузите образы в кластер:

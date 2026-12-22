@@ -65,7 +65,7 @@ step5() {
   run 'curl -s -H "x-canary: true" localhost:18080/health | jq -c .'
   browser 18080 /
   run "$K -n catalog-mesh apply -f vs-fault.yaml && sleep 10"
-  say "Ответы 504 (задержка 2 с > таймаут 1 с) и 503 (abort); повторы часть сбоев скрывают"
+  say "Половина ответов с задержкой 2 с, около 10 % — 503 (abort). timeout и retries этого же маршрута на внесённые отказы не действуют"
   run 'for i in $(seq 20); do curl -s -o /dev/null -w "%{http_code} %{time_total}\n" localhost:18080/health; done'
   run "$K -n catalog-mesh apply -f vs-canary.yaml -f peerauthentication.yaml"
   run "$K -n catalog run nomesh --rm -i --restart=Never --image=busybox:1.37 -- wget -T 3 -qO- http://catalog.catalog-mesh/health"
