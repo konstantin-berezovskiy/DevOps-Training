@@ -4,6 +4,9 @@
 Использование: см. module1.py. Требует python-pptx.
 """
 import copy
+import importlib.util
+import os
+import sys
 from pptx import Presentation
 from pptx.util import Inches, Pt, Emu
 from pptx.dml.color import RGBColor
@@ -39,6 +42,31 @@ class Deck:
         self.descs = {}       # {заголовок слайда: пояснение} — пояснение выводится полосой внизу слайда
         self._used = set()
         self._desc = None
+        self.notes_map = self._load_notes()   # подробные комментарии докладчика: <скрипт>_notes.py
+        self._notes_used = set()
+
+    @staticmethod
+    def _load_notes():
+        """Комментарии докладчика лежат рядом со скриптом модуля: module1.py -> module1_notes.py (NOTES = {заголовок: текст})."""
+        script = os.path.abspath(sys.argv[0])
+        path = os.path.splitext(script)[0] + "_notes.py"
+        if not os.path.exists(path):
+            return {}
+        spec = importlib.util.spec_from_file_location(os.path.basename(path)[:-3], path)
+        mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+        return mod.NOTES
+
+    def _notes(self, title, short):
+        """Подробный комментарий из файла; прежняя короткая заметка остаётся в конце."""
+        # повторяющийся заголовок (раздел и слайд с тем же именем): второй — «Заголовок (2)»
+        self._seen = getattr(self, "_seen", {})
+        self._seen[title] = self._seen.get(title, 0) + 1
+        key = title if self._seen[title] == 1 else f"{title} ({self._seen[title]})"
+        detail = self.notes_map.get(key)
+        if not detail:
+            return short
+        self._notes_used.add(key)
+        return detail.strip() + (f"\n\nДополнительно: {short}" if short else "")
 
     # ---------- подготовка шаблона ----------
     def _strip_slides(self):
@@ -189,7 +217,7 @@ class Deck:
     def _content(self, title, subtitle=None, notes=None):
         self._desc = self.descs.get(title)
         if self._desc: self._used.add(title)
-        s = self._slide(L_CONTENT, notes)
+        s = self._slide(L_CONTENT, self._notes(title, notes))
         s.shapes.title.text = title
         self._set(self._ph(s, 14), subtitle or "")
         self._clear_empty_ph(s)
@@ -215,14 +243,14 @@ class Deck:
 
     # ---------- типы слайдов ----------
     def title(self, title, subtitle, notes=None):
-        s = self._slide(L_TITLE, notes)
+        s = self._slide(L_TITLE, self._notes(title, notes))
         s.shapes.title.text = title
         self._set(self._ph(s, 12), subtitle)
         self._clear_empty_ph(s)
         return s
 
     def section(self, title, subtitle=None, notes=None):
-        s = self._slide(L_SECTION, notes)
+        s = self._slide(L_SECTION, self._notes(title, notes))
         s.shapes.title.text = title
         self._set(self._ph(s, 12), subtitle or "")
         self._clear_empty_ph(s)
@@ -444,4 +472,7 @@ class Deck:
         unused = set(self.descs) - self._used
         if unused:
             raise SystemExit(f"Пояснения без слайдов: {sorted(unused)}")
+        unused = set(self.notes_map) - self._notes_used
+        if unused:
+            raise SystemExit(f"Комментарии без слайдов: {sorted(unused)}")
         self.prs.save(path)
