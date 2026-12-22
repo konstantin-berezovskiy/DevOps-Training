@@ -151,7 +151,7 @@ deploy_production:
     "environment — история выкаток в Operate → Environments",
     "resource_group — одна выкатка за раз",
     "when: manual — Continuous Delivery",
-], size=11)
+])
 
 d.process("Конвейер ЛР 3", "Каждый push в main", [
     ("lint", "ruff"),

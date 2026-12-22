@@ -30,6 +30,7 @@ fi
 
 step "2. Minikube adv"
 minikube status -p adv >/dev/null 2>&1 || minikube start -p adv --driver=docker --cpus=4 --memory=8g > /tmp/mk.log 2>&1
+minikube -p adv addons enable metrics-server >/dev/null 2>&1   # метрики для HPA
 minikube status -p adv >/dev/null && ok "minikube adv" || { bad minikube; tail /tmp/mk.log; }
 minikube -p adv image build -t catalog:1.0 "$L/app" > /tmp/mkb.log 2>&1 && ok "образ catalog:1.0 в Minikube" || { bad "image build"; tail /tmp/mkb.log; }
 docker build -q -t catalog:1.1 --build-arg APP_VERSION=1.1 "$L/app" >/dev/null && minikube -p adv image load catalog:1.1 >/dev/null 2>&1 \
@@ -38,7 +39,7 @@ docker build -q -t catalog:1.1 --build-arg APP_VERSION=1.1 "$L/app" >/dev/null &
 step "2. манифесты"
 $K apply -f "$L/lab5/manifests/catalog.yaml" >/dev/null && $K -n catalog rollout status deploy/catalog --timeout=120s >/dev/null && ok "catalog.yaml" || bad "catalog.yaml"
 $K -n catalog delete pod t --ignore-not-found >/dev/null
-$K -n catalog run t --rm -i --restart=Never --image=busybox:1.37 -- wget -qO- http://catalog/health 2>/dev/null | grep -q minikube && ok "Service отвечает" || bad "Service"
+$K -n catalog run t --rm -i --restart=Never --image=busybox:1.37 -- sh -c 'for i in $(seq 10); do wget -T 3 -qO- http://catalog/health && break; sleep 2; done' 2>/dev/null | grep -q minikube && ok "Service отвечает" || bad "Service"
 
 step "3. Kustomize"
 for o in dev prod; do kustomize build "$L/lab5/kustomize/overlays/$o" | $K apply -f - >/dev/null && ok "overlay $o" || bad "overlay $o"; done

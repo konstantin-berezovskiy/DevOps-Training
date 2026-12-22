@@ -72,7 +72,7 @@ spec:
     "liveness — перезапускать ли контейнер",
     "requests — для планировщика, limits — потолок",
     "runAsNonRoot — образ с USER 65534",
-], size=11)
+])
 
 d.table("Эксплуатация приложения", None, ["Задача", "Команда"], [
     ["Обновить образ", "kubectl set image deploy/catalog catalog=catalog:1.1"],
@@ -112,7 +112,7 @@ configMapGenerator:
     "base не меняется",
     "Смена ConfigMap → новый хеш в имени → перезапуск подов",
     "kustomize build overlays/prod — посмотреть итог",
-], size=12)
+])
 
 d.code("Helm: чарт", None, """catalog/
   Chart.yaml          # name, version 0.1.0, appVersion 1.0
@@ -136,7 +136,7 @@ helm test shop""", side=[
     "Аннотация checksum/config — перезапуск при смене ConfigMap",
     "helm template — отладка без кластера",
     "helm history — журнал выпусков",
-], size=12)
+])
 
 d.section("Istio", "Сеть сервисов")
 

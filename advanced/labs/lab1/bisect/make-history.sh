@@ -15,7 +15,8 @@ PY
 cat > test.sh <<'SH'
 #!/bin/sh
 # 0 — расчёт верный (good), 1 — ошибка (bad)
-python3 -c "from price import discount; assert discount(1000, 15) == 850, discount(1000, 15)"
+# -B: без __pycache__, иначе при быстром переключении коммитов Python берёт устаревший .pyc
+python3 -B -c "from price import discount; assert discount(1000, 15) == 850, discount(1000, 15)"
 SH
 chmod +x test.sh
 git add . && git commit -qm "feat: расчёт скидки"

@@ -268,7 +268,7 @@ git lg
 Любой каталог, доступный по SSH, может быть удалённым репозиторием. На сервере хранят **bare**-репозиторий — без рабочего каталога.
 
 ```bash
-ssh node1 "git init --bare ~/repos/catalog.git"
+ssh node1 "git init --bare -b main ~/repos/catalog.git"
 git remote add origin node1:repos/catalog.git
 git remote -v
 git push -u origin main               # -u: связать main с origin/main
@@ -326,7 +326,7 @@ cd ../catalog && git switch main
 В GitLab и GitHub следующий шаг — **запрос на слияние** (merge request / pull request): ревью, обсуждение, автоматические проверки. Его вы сделаете в ЛР 3.
 
 !!! success "Проверка задания 4"
-    `git status` в обоих каталогах: `up to date with 'origin/main'`; `ssh node1 "git -C ~/repos/catalog.git branch"` показывает `main` и `feature/health-details`.
+    `git status` в `catalog`: `up to date with 'origin/main'`, в `colleague`: `up to date with 'origin/feature/health-details'`; `ssh node1 "git -C ~/repos/catalog.git branch"` показывает `main` и `feature/health-details`.
 
 ---
 
@@ -345,8 +345,11 @@ git describe --tags
 ### 5.2. Rebase и cherry-pick
 
 ```bash
+echo "Порт приложения: 8000" >> README.md
+git commit -am "docs: порт приложения"    # main ушла вперёд, пока ветка ждала
 git switch feature/health-details
-git rebase main                    # перенести ветку на текущий main
+git lg                             # ветка отходит от предыдущего коммита main
+git rebase main                    # перенести ветку на текущий main: хеш её коммита изменится
 git lg
 git switch main
 git cherry-pick feature/health-details    # взять один коммит из ветки
@@ -403,20 +406,26 @@ git lg
 
 ```bash
 cd ~/advanced/catalog
+. .venv/bin/activate                     # в новом терминале: ruff установлен в .venv
 cp ~/course/advanced/labs/lab1/hooks/pre-commit ~/course/advanced/labs/lab1/hooks/commit-msg .git/hooks/
 chmod +x .git/hooks/pre-commit .git/hooks/commit-msg
 cat .git/hooks/commit-msg
 
-echo "import os" >> app.py
-git commit -am "поправил"                # отклонено: сообщение не по формату
-git commit -am "fix: импорт"             # отклонено: ruff нашёл неиспользуемый импорт (F401)
-git restore app.py
+echo "Хуки: .git/hooks" >> README.md
+git commit -am "поправил"                # отклонено commit-msg: сообщение не по формату
+git commit -am "docs: описание хуков"    # принято
+
+sed -i 's/^import json$/import csv\nimport json/' app.py
+git commit -am "fix: импорт"             # отклонено pre-commit: ruff нашёл неиспользуемый импорт (F401)
+git restore --staged --worktree app.py
 ```
+
+Порядок важен: сначала Git запускает `pre-commit`, и только если он прошёл — `commit-msg`.
 
 Хуки не попадают в репозиторий: каждый разработчик ставит их сам. Чтобы проверки были обязательными для всех, их повторяют на сервере — в конвейере CI (ЛР 3). Для общих хуков используют `git config core.hooksPath .githooks` или фреймворк [pre-commit](https://pre-commit.com).
 
 !!! success "Проверка задания 6"
-    Оба коммита отклонены с понятным сообщением; коммит `docs: описание хуков` (любая правка README.md) проходит.
+    Коммиты `поправил` и `fix: импорт` отклонены с понятным сообщением, коммит `docs: описание хуков` прошёл; `git status` — `working tree clean`.
 
 ---
 
@@ -424,6 +433,7 @@ git restore app.py
 
 ```bash
 cd ~/advanced/catalog
+git push                                         # отправить коммиты заданий 5 и 6
 git log --oneline | wc -l                       # не меньше 10
 git log --merges --oneline | wc -l              # не меньше 2
 git tag                                          # v1.0
@@ -436,7 +446,7 @@ ssh node1 "git -C ~/repos/catalog.git log --oneline -3"
 ## Дополнительные задания
 
 1. Опубликуйте репозиторий на GitHub (если есть учётная запись): создайте SSH-ключ `ssh-keygen -t ed25519`, добавьте его в профиль GitHub, `git remote add github git@github.com:<логин>/catalog.git && git push github main --tags`.
-2. Настройте подпись коммитов SSH-ключом: `git config gpg.format ssh`, `git config user.signingkey ~/.ssh/id_ed25519.pub`, `git commit -S`; проверьте `git log --show-signature`.
+2. Настройте подпись коммитов SSH-ключом: `git config gpg.format ssh`, `git config user.signingkey ~/.ssh/id_ed25519.pub`, `git commit -S`. Чтобы проверить подпись, укажите доверенные ключи: `echo "$(git config user.email) $(cat ~/.ssh/id_ed25519.pub)" > ~/.ssh/allowed_signers`, `git config gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers`, затем `git log --show-signature -1`.
 3. Сравните стратегии слияния: `git merge --squash`, `git merge --no-ff`. Как выглядит история в каждом случае?
 4. Найдите в истории все коммиты, менявшие функцию `search`: `git log -L :search:app.py`.
 
