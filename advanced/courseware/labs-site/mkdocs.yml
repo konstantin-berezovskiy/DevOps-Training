@@ -38,6 +38,7 @@ nav:
   - Лабораторные работы:
       - "ЛР 1. Git": labs/lab1.md
       - "ЛР 2. Terraform и Ansible": labs/lab2.md
+      - "ЛР 2 (Hyper-V). Локальный вариант": labs/lab2-hyperv.md
       - "ЛР 3. GitLab CI/CD": labs/lab3.md
       - "ЛР 4. Мониторинг и журналы": labs/lab4.md
       - "ЛР 5. Kubernetes": labs/lab5.md

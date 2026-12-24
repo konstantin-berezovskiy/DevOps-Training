@@ -1,0 +1,12 @@
+# Сгенерировано Terraform: по серверу nginx на каждое правило
+%{ for name, r in rules ~}
+server {    # ${name}
+    listen ${r.port};
+    allow ${r.source};
+    deny  all;
+    location / {
+        proxy_pass http://${r.target};
+        proxy_connect_timeout 3s;
+    }
+}
+%{ endfor ~}

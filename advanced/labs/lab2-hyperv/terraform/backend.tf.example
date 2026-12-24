@@ -1,0 +1,6 @@
+# Задание 4: удалённое состояние в PostgreSQL. Переименуйте в backend.tf и выполните:
+#   tofu init -migrate-state -backend-config=state.hcl
+# Файл state.hcl (строка подключения с паролем) создаёт конфигурация state/.
+terraform {
+  backend "pg" {}
+}
