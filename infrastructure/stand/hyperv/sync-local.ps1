@@ -27,7 +27,7 @@ try {
         Set-Location C:\DevOpsStand                    # scp из Git принимает только относительный путь
         & "$git\scp.exe" -q -F $cfg advanced.tar "${h}:/tmp/advanced.tar" 2>&1 | ForEach-Object { "$_" }
         if ($LASTEXITCODE) { throw 'scp завершился с ошибкой' }
-        & "$git\ssh.exe" -F $cfg $h ('set -e; d=~/course/advanced; mkdir -p $d; rm -rf $d/labs $d/docs; ' +
+        & "$git\ssh.exe" -F $cfg $h ('set -e; d=~/course/advanced; mkdir -p $d ~/advanced; rm -rf $d/labs $d/docs; ' +
             'tar -xf /tmp/advanced.tar -C $d 2>/dev/null; rm /tmp/advanced.tar; bash $d/labs/lab2-hyperv/setup-local.sh') 2>&1 | ForEach-Object { "$_" }
         if ($LASTEXITCODE) { throw 'Установка на рабочей VM завершилась с ошибкой' }
         Remove-Item C:\DevOpsStand\advanced.tar
