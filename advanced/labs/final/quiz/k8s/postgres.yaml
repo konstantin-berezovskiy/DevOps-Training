@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: quiz-db }
+spec:
+  serviceName: quiz-db
+  replicas: 1
+  selector: { matchLabels: { app: quiz-db } }
+  template:
+    metadata: { labels: { app: quiz-db } }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          env:
+            - { name: POSTGRES_USER, value: quiz }
+            - { name: POSTGRES_DB, value: quiz }
+            - { name: PGDATA, value: /data/pgdata }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: quiz-secrets, key: db-password } }
+          ports: [{ containerPort: 5432 }]
+          readinessProbe: { exec: { command: [pg_isready, -U, quiz, -h, 127.0.0.1] }, periodSeconds: 5 }
+          resources: { requests: { cpu: 25m, memory: 64Mi }, limits: { memory: 256Mi } }
+          volumeMounts: [{ name: data, mountPath: /data }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 1Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: quiz-db }
+spec:
+  clusterIP: None
+  selector: { app: quiz-db }
+  ports: [{ port: 5432 }]

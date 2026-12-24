@@ -2,7 +2,7 @@
 .SYNOPSIS
   С ПК преподавателя копирует материалы углублённого курса на рабочую VM локального стенда Hyper-V
   (~/course/advanced) и ставит инструменты ЛР 2 (setup-local.sh). Каталог ~/advanced слушателя не меняется.
-  В файлах ЛР 3-5 адреса стенда Azure 10.10.1.x заменяются на 192.168.56.x. Ключ -Tools дополнительно ставит
+  В файлах ЛР 3-5 и итоговой работы адреса стенда Azure 10.10.1.x заменяются на 192.168.56.x. Ключ -Tools дополнительно ставит
   инструменты и образы ЛР 3-5 и Docker на node1/node2 (install-advanced.sh, первый раз 10-15 минут).
 .EXAMPLE
   .\sync-local.ps1 -Server 192.0.2.10 -Credential (Get-Credential)
@@ -34,7 +34,7 @@ try {
         & "$git\ssh.exe" -F $cfg $h ('set -e; d=~/course/advanced; n=~/course/advanced.new; mkdir -p $d ~/advanced; rm -rf $n; mkdir $n; ' +
             'tar -xf /tmp/advanced.tar -C $n 2>/dev/null; rm /tmp/advanced.tar; cd $n/labs; ' +
             'find . -name \*.sh -exec chmod +x {} +; chmod +x lab1/hooks/*; ' +   # tar в Windows не хранит право на выполнение
-            'grep -rlF 10.10.1. check lab3 lab4 lab5 | xargs -r sed -i s/10[.]10[.]1[.]/192.168.56./g; cd; ' +
+            'grep -rlF 10.10.1. check lab3 lab4 lab5 final | xargs -r sed -i s/10[.]10[.]1[.]/192.168.56./g; cd; ' +
             'rm -rf $d/labs $d/docs $d/scripts; mv $n/* $d/; rmdir $n; bash $d/labs/lab2-hyperv/setup-local.sh' +
             $(if ($tools) { '; sudo REGISTRY=192.168.56.10:5050 bash $d/scripts/install-advanced.sh' })) 2>&1 | ForEach-Object { "$_" }
         if ($LASTEXITCODE) { throw 'Установка на рабочей VM завершилась с ошибкой' }

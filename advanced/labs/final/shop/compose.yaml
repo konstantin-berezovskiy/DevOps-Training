@@ -1,0 +1,37 @@
+# «Магазин» на одной машине (этап 1).  docker compose up -d --build ; страница — порт 8088
+name: shop
+x-backend: &backend
+  build: { context: backend, args: { APP_VERSION: "1.0" } }
+  image: shop-backend:1.0
+  restart: unless-stopped
+  environment: &env
+    DATABASE_URL: postgresql://shop:shop@db:5432/shop
+    REDIS_URL: redis://redis:6379/0
+    APP_ENV: compose
+    FAIL_RATE: ${FAIL_RATE:-0}
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_started }
+
+services:
+  web:
+    build: web
+    image: shop-web:1.0
+    restart: unless-stopped
+    ports: ["8088:8080"]
+    depends_on: [api]
+  api:
+    <<: *backend
+  worker:
+    <<: *backend
+    command: ["python", "worker.py"]
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: shop, POSTGRES_PASSWORD: shop, POSTGRES_DB: shop }
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "shop"], interval: 3s, retries: 20 }
+  redis:
+    image: redis:8-alpine
+
+volumes:
+  db:

@@ -1,0 +1,21 @@
+# Общие значения. Отличия окружений — в values-staging.yaml и values-production.yaml.
+# Образ и тег передаёт конвейер: --set image.registry=... --set image.tag=...
+image:
+  registry: ""            # например 10.10.1.10:5050/root/shop
+  tag: "1.0"
+  pullPolicy: IfNotPresent
+  user: ""                # логин и пароль реестра (deploy token) -> секрет imagePullSecrets
+  password: ""
+
+env: dev
+color: "#1565c0"
+failRate: "0"             # доля ошибок API для учений: "0.3" = 30 %
+
+api: { replicas: 1 }
+worker: { replicas: 1 }
+web: { replicas: 1, nodePort: 30080 }
+postgres: { storage: 1Gi }
+
+resources:
+  requests: { cpu: 25m, memory: 48Mi }
+  limits: { memory: 192Mi }

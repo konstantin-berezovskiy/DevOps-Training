@@ -1,0 +1,33 @@
+# Кластер Kubernetes на node1 (управляющий) и node2 (рабочий).
+#   ansible-playbook site.yml                       всё целиком, 5-8 минут
+#   ansible-playbook site.yml --tags monitoring     только node_exporter
+- name: Подготовка узлов
+  hosts: control:worker
+  become: true
+  roles:
+    - { role: node, tags: [node] }
+    - { role: node_exporter, tags: [monitoring] }
+
+- name: Управляющий узел
+  hosts: control
+  become: true
+  roles: [{ role: control, tags: [cluster] }]
+
+- name: Рабочие узлы
+  hosts: worker
+  become: true
+  roles: [{ role: worker, tags: [cluster] }]
+
+- name: Проверка кластера
+  hosts: control
+  become: true
+  tags: [cluster]
+  tasks:
+    - name: Все узлы в состоянии Ready
+      ansible.builtin.command: kubectl --kubeconfig /etc/kubernetes/admin.conf wait --for=condition=Ready node --all --timeout=180s
+      register: ready
+      changed_when: false
+
+    - name: Итог
+      ansible.builtin.debug:
+        var: ready.stdout_lines

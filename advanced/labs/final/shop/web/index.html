@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Магазин</title>
+<style>
+  body { font-family: sans-serif; margin: 0; color: #222 }
+  header { background: #1565c0; color: #fff; padding: 1em 2em }
+  main { padding: 1em 2em; max-width: 50em }
+  table { border-collapse: collapse; width: 100% }
+  td, th { border-bottom: 1px solid #ddd; padding: .5em; text-align: left }
+  #err { color: #b00020 }
+</style>
+<header id="head"><h1>Магазин</h1><div id="info">…</div></header>
+<main>
+  <p id="err"></p>
+  <h2>Товары</h2><table id="items"></table>
+  <h2>Последние заказы</h2><table id="orders"></table>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const get = async url => { const r = await fetch(url); if (!r.ok) throw Error(url + ": " + r.status); return r.json(); };
+  function rows(table, head, data) {
+    table.replaceChildren();
+    const line = (cells, tag) => { const tr = table.insertRow(); for (const c of cells) { const td = document.createElement(tag); td.append(c); tr.append(td); } };
+    line(head, "th"); data.forEach(d => line(d, "td"));
+  }
+  async function load() {
+    try {
+      const h = await get("/health");
+      $("info").textContent = `Версия ${h.version}, окружение ${h.env}, под ${h.host}`;
+      $("head").style.background = h.color;
+      rows($("items"), ["Товар", "Цена, ₽", ""], (await get("/api/items")).map(i => {
+        const b = document.createElement("button"); b.textContent = "Заказать"; b.onclick = () => order(i.id);
+        return [i.name, String(i.price), b];
+      }));
+      rows($("orders"), ["№", "Товар", "Кол-во", "Сумма, ₽", "Статус"],
+        (await get("/api/orders")).map(o => [o.id, o.item, o.qty, o.total, o.status === "done" ? "выполнен" : "в очереди"].map(String)));
+      $("err").textContent = "";
+    } catch (e) { $("err").textContent = "Ошибка: " + e.message; }
+  }
+  async function order(id) {
+    await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ item_id: id, qty: 1 }) });
+    load();
+  }
+  load(); setInterval(load, 3000);
+</script>
+</html>

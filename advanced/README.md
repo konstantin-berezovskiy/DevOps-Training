@@ -9,6 +9,7 @@
 | 3. CI/CD в GitLab | `presentations/Модуль 3 - GitLab CI-CD.pptx` | ЛР 3. Конвейер: lint, test, build, staging, production | `labs/demo/m3-gitlab-ci.sh` |
 | 4. Мониторинг и журналы | `presentations/Модуль 4 - Мониторинг и журналы.pptx` | ЛР 4. Prometheus, Grafana, Alertmanager, ELK | `labs/demo/m4-monitoring.sh` |
 | 5. Kubernetes и экосистема | `presentations/Модуль 5 - Kubernetes.pptx` | ЛР 5. kubeadm, Kustomize, Helm, Istio | `labs/demo/m5-kubernetes.sh` |
+| Итоговая работа (8 ак. ч.) | — | «Магазин» от кода до production, два варианта: Azure и Hyper-V (`labs/final`); итоговый тест на 30 вопросов | — |
 
 Сквозное приложение — «Каталог» (`labs/app`): Flask, метрики Prometheus, журнал в JSON, тесты pytest, Dockerfile.
 
@@ -18,7 +19,9 @@
 |---|---|
 | `courseware/labs-site/docs` | Описания ЛР (mkdocs-material), на стенде — `~/course/advanced/docs` |
 | `labs/` | Файлы и эталонные решения ЛР, на стенде — `~/course/advanced/labs` |
-| `labs/check/` | `lab3-check.sh`, `lab5-check.sh` — полный прогон ЛР 3 и ЛР 5 на стенде |
+| `labs/check/` | `lab3-check.sh`, `lab5-check.sh` — полный прогон ЛР 3 и ЛР 5 на стенде, `final-run.sh` — этапы 4-8 итоговой работы |
+| `labs/final/` | Итоговая работа: `shop` (приложение, чарт, конвейер), `infra` (Terraform / OpenTofu), `ansible`, `monitoring`, `quiz` (итоговый тест), `final-check.sh` (100 баллов) |
+| `instructor/` | Для преподавателя: ключ к тесту, решения самостоятельных заданий (только на компьютере преподавателя: в публичный репозиторий и на стенды не попадает) |
 | `labs/demo/` | Демонстрации модулей (`./mN-*.sh -l` — список шагов) |
 | `presentations/` | `moduleN.py` → PPTX (`build.ps1`) |
 

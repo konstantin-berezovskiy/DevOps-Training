@@ -1,0 +1,3 @@
+env: staging
+color: "#ef6c00"
+web: { replicas: 1, nodePort: 30081 }

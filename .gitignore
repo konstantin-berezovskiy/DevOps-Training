@@ -39,3 +39,6 @@ __pycache__/
 # practice/: ссылки на материалы (automation/setup-practice-folder.ps1)
 practice/*
 !practice/README.md
+
+# Репозиторий публичный: ключ итогового теста и решения для преподавателя в него не попадают
+advanced/instructor/

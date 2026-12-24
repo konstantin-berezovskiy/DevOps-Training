@@ -25,6 +25,7 @@ IMAGES=(
   prom/prometheus:v3.17.0 prom/alertmanager:v0.35.1 prom/node-exporter:v1.13.1 grafana/grafana:13.4.0
   ghcr.io/google/cadvisor:v0.61.1
   docker.elastic.co/elasticsearch/elasticsearch:9.6.0 docker.elastic.co/logstash/logstash:9.6.0
+  nginxinc/nginx-unprivileged:alpine redis:8-alpine postgres:17-alpine alpine/helm:4.3.3 python:3.12-slim nginx:alpine
   docker.elastic.co/kibana/kibana:9.6.0 docker.elastic.co/beats/filebeat:9.6.0
 )
 

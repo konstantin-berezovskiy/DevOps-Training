@@ -1,0 +1,5 @@
+.terraform/
+*.tfstate*
+*.tfplan
+state.hcl
+terraform.tfvars

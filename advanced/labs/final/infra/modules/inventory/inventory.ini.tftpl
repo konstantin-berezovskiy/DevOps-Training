@@ -1,0 +1,13 @@
+# Сгенерировано Terraform. Не редактируйте вручную.
+%{ for role, hosts in groups ~}
+[${role}]
+%{ for name, address in hosts ~}
+${name} ansible_host=${address}
+%{ endfor ~}
+
+%{ endfor ~}
+[all:vars]
+ansible_user=${user}
+ansible_ssh_private_key_file=~/.ssh/id_ed25519
+ansible_python_interpreter=/usr/bin/python3
+registry=${registry}

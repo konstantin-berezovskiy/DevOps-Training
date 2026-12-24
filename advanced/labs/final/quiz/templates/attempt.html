@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block body %}
+<header><b>{{ a.name }}</b><span>Отвечено <b id="done">0</b> из {{ questions|length }} · осталось <b id="time"></b></span></header>
+<main>
+<p id="err" class="bad"></p>
+<form id="f" method="post" action="/attempt/{{ a.id }}/finish">
+{% for q in questions %}
+  <fieldset><legend>Вопрос {{ q.n }}</legend>
+    <p class="muted">{{ q.topic }}</p><p><b>{{ q.text }}</b></p>
+    {% for o in q.options %}
+    <label class="opt"><input type="radio" name="q{{ q.q }}" data-q="{{ q.q }}" value="{{ loop.index0 }}"{% if q.chosen == loop.index0 %} checked{% endif %}> {{ o }}</label>
+    {% endfor %}
+  </fieldset>
+{% endfor %}
+  <button>Завершить тест</button>
+</form></main>
+<script>
+  const total = {{ questions|length }}, end = Date.now() + {{ left }} * 1000, form = document.getElementById("f");
+  const count = () => document.getElementById("done").textContent = form.querySelectorAll("input:checked").length;
+  form.addEventListener("change", async e => {
+    count();
+    const r = await fetch("/attempt/{{ a.id }}/answer", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ q: +e.target.dataset.q, o: +e.target.value }) }).catch(() => null);
+    document.getElementById("err").textContent = r && r.ok ? "" : "Ответ не сохранён: проверьте соединение и выберите вариант ещё раз";
+  });
+  form.addEventListener("submit", e => {
+    const left = total - form.querySelectorAll("input:checked").length;
+    if (left && !confirm(`Без ответа: ${left}. Завершить тест?`)) e.preventDefault();
+  });
+  const tick = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000));
+    document.getElementById("time").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); if (!s) form.submit(); };
+  count(); tick(); setInterval(tick, 1000);
+</script>
+{% endblock %}

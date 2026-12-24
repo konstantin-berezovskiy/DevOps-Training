@@ -1,0 +1,99 @@
+# Конвейер «Магазина»: проверка -> сборка -> staging -> проверка staging -> production (вручную).
+# Переменные CI/CD проекта: KUBECONFIG (тип File, защищённая). Токен развёртывания gitlab-deploy-token
+# (read_registry) GitLab сам передаёт как CI_DEPLOY_USER и CI_DEPLOY_PASSWORD.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages: [check, build, staging, verify, production]
+
+variables:
+  STAGING_URL: http://10.10.1.11:30081
+  PRODUCTION_URL: http://10.10.1.11:30080
+
+lint:
+  stage: check
+  image: python:3.12-slim
+  script:
+    - pip install -q ruff==0.15.*
+    - ruff check backend
+
+chart:
+  stage: check
+  image: { name: "alpine/helm:4.3.3", entrypoint: [""] }
+  script:
+    - helm lint chart -f chart/values-staging.yaml
+    - helm lint chart -f chart/values-production.yaml
+
+test:
+  stage: check
+  image: python:3.12-slim
+  services:                              # база и очередь для тестов — соседние контейнеры задания
+    - { name: "postgres:17-alpine", alias: db }
+    - { name: "redis:8-alpine", alias: redis }
+  variables:
+    POSTGRES_USER: shop
+    POSTGRES_PASSWORD: shop
+    POSTGRES_DB: shop
+    DATABASE_URL: postgresql://shop:shop@db:5432/shop
+    REDIS_URL: redis://redis:6379/0
+  script:
+    - cd backend
+    - pip install -q -r requirements-dev.txt
+    - pytest -q --junitxml=report.xml
+  artifacts:
+    when: always
+    reports: { junit: backend/report.xml }
+
+build:
+  stage: build
+  image: docker:29-cli
+  parallel:
+    matrix:
+      - COMPONENT: [backend, web]
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - docker build --build-arg APP_VERSION="$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/$COMPONENT:$CI_COMMIT_SHORT_SHA" "$COMPONENT"
+    - docker push "$CI_REGISTRY_IMAGE/$COMPONENT:$CI_COMMIT_SHORT_SHA"
+
+.deploy:
+  image: { name: "alpine/helm:4.3.3", entrypoint: [""] }
+  interruptible: false
+  resource_group: $CI_ENVIRONMENT_NAME
+  before_script:
+    - chmod 600 "$KUBECONFIG"
+  script:
+    - >
+      helm upgrade --install shop chart -n "shop-$CI_ENVIRONMENT_NAME" --create-namespace
+      -f "chart/values-$CI_ENVIRONMENT_NAME.yaml"
+      --set image.registry="$CI_REGISTRY_IMAGE" --set image.tag="$CI_COMMIT_SHORT_SHA"
+      --set image.user="$CI_DEPLOY_USER" --set image.password="$CI_DEPLOY_PASSWORD"
+      --rollback-on-failure --timeout 5m
+    - helm history shop -n "shop-$CI_ENVIRONMENT_NAME" --max 3
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "merge_request_event"
+
+deploy_staging:
+  extends: .deploy
+  stage: staging
+  environment: { name: staging, url: $STAGING_URL }
+
+smoke_staging:
+  stage: verify
+  image: alpine:3.22
+  script:
+    - wget -qO- "$STAGING_URL/ready"
+    - 'wget -qO- "$STAGING_URL/health" | grep "\"version\":\"$CI_COMMIT_SHORT_SHA\""'
+    - 'wget -qO- --header "Content-Type: application/json" --post-data "{\"item_id\":1,\"qty\":1}" "$STAGING_URL/api/orders"'
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "merge_request_event"
+
+deploy_production:
+  extends: .deploy
+  stage: production
+  environment: { name: production, url: $PRODUCTION_URL }
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "merge_request_event"
+      when: manual

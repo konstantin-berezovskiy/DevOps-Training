@@ -9,8 +9,10 @@
 | [ЛР 3](labs/lab3.md) | CI/CD-конвейеры в GitLab CI: сборка, тестирование, развёртывание | 5 ак. ч. |
 | [ЛР 4](labs/lab4.md) | Мониторинг с Prometheus и Grafana, журналы в ELK Stack | 5 ак. ч. |
 | [ЛР 5](labs/lab5.md) | Kubernetes: kubeadm, манифесты, Kustomize, Helm, Istio | 5 ак. ч. |
+| [Итоговая работа](labs/final.md) | Приложение «Магазин» от кода до production: Docker, Terraform, Ansible, Kubernetes, CI/CD, мониторинг | 8 ак. ч. |
+| [Итоговый тест](labs/final-quiz.md) | 30 вопросов по всем темам; разворачивается в Kubernetes в конце итоговой работы | 45 мин |
 
-**Без Azure.** Те же работы для локальных VM Hyper-V на серверах 214 и 223: [ЛР 1](labs/lab1-hyperv.md), [ЛР 2](labs/lab2-hyperv.md), [ЛР 3](labs/lab3-hyperv.md), [ЛР 4](labs/lab4-hyperv.md), [ЛР 5](labs/lab5-hyperv.md). Подключение и адреса — [Локальный стенд Hyper-V](stand-hyperv.md).
+**Без Azure.** Те же работы для локальных VM Hyper-V на серверах 214 и 223: [ЛР 1](labs/lab1-hyperv.md), [ЛР 2](labs/lab2-hyperv.md), [ЛР 3](labs/lab3-hyperv.md), [ЛР 4](labs/lab4-hyperv.md), [ЛР 5](labs/lab5-hyperv.md), [итоговая работа](labs/final-hyperv.md). Подключение и адреса — [Локальный стенд Hyper-V](stand-hyperv.md).
 
 Сквозной пример курса — приложение **«Каталог»** (`~/course/advanced/labs/app`): REST API на Python/Flask с метриками Prometheus и журналом в формате JSON. В ЛР 1 вы ведёте его историю в Git, в ЛР 3 собираете и развёртываете конвейером, в ЛР 4 наблюдаете за ним, в ЛР 5 запускаете в Kubernetes.
 

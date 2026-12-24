@@ -1,0 +1,23 @@
+# Удаляет кластер с узлов: перед повторной установкой или после работы. Данные приложений будут потеряны!
+#   ansible-playbook reset.yml -e confirm=yes
+- name: Сброс кластера
+  hosts: control:worker
+  become: true
+  tasks:
+    - name: Подтверждение
+      ansible.builtin.assert:
+        that: confirm | default('') == 'yes'
+        fail_msg: "Кластер и данные приложений будут удалены. Запустите с параметром -e confirm=yes"
+
+    - name: kubeadm reset
+      ansible.builtin.command: kubeadm reset -f
+      args:
+        removes: /etc/kubernetes/kubelet.conf
+
+    - name: Файлы сети подов
+      ansible.builtin.shell: rm -f /etc/cni/net.d/*flannel*; ip link delete cni0; ip link delete flannel.1; true
+      changed_when: true
+
+    - name: Тома local-path и правила iptables Kubernetes
+      ansible.builtin.shell: rm -rf /opt/local-path-provisioner; iptables-save | grep -v -e KUBE- -e FLANNEL -e cni0 | iptables-restore
+      changed_when: true

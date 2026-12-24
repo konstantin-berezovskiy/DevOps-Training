@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Для каждого стенда (VM должны быть включены):
-    1. NSG: к портам для класса добавляются 3000 (Grafana), 5601 (Kibana), 8000 (приложение),
+    1. NSG: к портам для класса добавляются 3000 (Grafana), 5601 (Kibana), 8000-8003 (приложения),
        8929 (GitLab), 9090 (Prometheus), 9093 (Alertmanager), 18080 (Istio ingress), 20001 (Kiali) — через port-forward;
     2. /etc/profile.d/devops-lab-env.sh: STAND_PUBLIC_IP (адрес GitLab и ссылок в браузере);
     3. на рабочую VM копируется и запускается ..\scripts\install-advanced.sh (≈ 10-15 мин, лог /var/log/devops-advanced-install.log):
@@ -27,7 +27,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $Students = $Students -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }   # pwsh -File передаёт 's01,s02' одной строкой
 $scripts = Join-Path (Split-Path $PSScriptRoot -Parent) 'scripts'
-$ports = '80', '8080', '5000', '5106', '5200', '3000', '5601', '8000', '8929', '9090', '9093', '18080', '20001'
+$ports = '80', '8080', '5000', '5106', '5200', '3000', '5601', '8000', '8001', '8002', '8003', '8929', '9090', '9093', '18080', '20001'
 
 foreach ($s in $Students) {
     $rg = "$Prefix-$s-stand-rg"; $hostAlias = "$Prefix-$s"

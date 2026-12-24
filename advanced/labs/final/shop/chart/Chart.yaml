@@ -1,0 +1,6 @@
+apiVersion: v2
+name: shop
+description: «Магазин» — веб, API, обработчик заказов, PostgreSQL, Redis
+type: application
+version: 1.0.0
+appVersion: "1.0"
