@@ -62,7 +62,12 @@ Hyper-V: на Windows Server нет Default Switch, поэтому сначал�
 
 ### Углублённый курс на локальных VM
 
-`hyperv/sync-local.ps1 -Server <сервер> -Credential (Get-Credential)` копирует материалы в `~/course/advanced` рабочей VM и ставит OpenTofu с локальным зеркалом провайдеров. `workplace/add-local-practice.ps1` на сервере слушателя создаёт рабочую область VS Code и ярлык для локального стенда. После этого выполняется ЛР 2 (Hyper-V): `advanced/courseware/labs-site/docs/labs/lab2-hyperv.md`. Azure и реестр Terraform для неё не нужны.
+Все пять работ выполняются на VM Hyper-V без Azure; описания с пометкой «(Hyper-V)» — `advanced/courseware/labs-site/docs/labs/labN-hyperv.md`.
+
+- `hyperv/sync-local.ps1 -Server <сервер> -Credential (Get-Credential)` копирует материалы в `~/course/advanced` рабочей VM, заменяет в файлах ЛР 3–5 адреса `10.10.1.x` на `192.168.56.x` и ставит OpenTofu с локальным зеркалом провайдеров (ЛР 2).
+- Ключ `-Tools` (один раз на стенд, 10–15 минут) дополнительно ставит инструменты и образы ЛР 3–5 и Docker на `node1`/`node2`. Работающие контейнеры рабочей VM не останавливаются.
+- `workplace/add-local-practice.ps1` на сервере слушателя создаёт рабочую область VS Code и ярлык.
+- Описания ЛР 1, 3, 4 и 5 для Hyper-V создаёт `make-hyperv-docs.py` из описаний для Azure: правьте `labN.md` и запускайте скрипт. ЛР 2 ведётся отдельно.
 
 ## Что проверено
 

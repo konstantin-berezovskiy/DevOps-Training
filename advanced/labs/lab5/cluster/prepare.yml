@@ -19,6 +19,15 @@
         sysctl_file: /etc/sysctl.d/99-kubernetes.conf
       loop: [net.ipv4.ip_forward, net.bridge.bridge-nf-call-iptables, net.bridge.bridge-nf-call-ip6tables]
 
+    - name: Имена узлов в /etc/hosts (в Azure их знает DNS облака, на локальном стенде — нет)
+      ansible.builtin.blockinfile:
+        path: /etc/hosts
+        marker: "# {mark} kubernetes nodes"
+        block: |
+          {% for h in ansible_play_hosts_all %}
+          {{ hostvars[h].ansible_host }} {{ h }}
+          {% endfor %}
+
     - name: Своп выключен (kubelet не работает со свопом по умолчанию)
       ansible.builtin.command: swapoff -a
       when: ansible_facts.swaptotal_mb > 0

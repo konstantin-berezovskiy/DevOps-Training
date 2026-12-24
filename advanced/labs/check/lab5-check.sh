@@ -29,7 +29,7 @@ if [ $SKIP_KUBEADM = 0 ]; then
 fi
 
 step "2. Minikube adv"
-minikube status -p adv >/dev/null 2>&1 || minikube start -p adv --driver=docker --cpus=4 --memory=8g > /tmp/mk.log 2>&1
+minikube status -p adv >/dev/null 2>&1 || minikube start -p adv --driver=docker --cpus=4 --memory=7g > /tmp/mk.log 2>&1
 minikube -p adv addons enable metrics-server >/dev/null 2>&1   # метрики для HPA
 minikube status -p adv >/dev/null && ok "minikube adv" || { bad minikube; tail /tmp/mk.log; }
 minikube -p adv image build -t catalog:1.0 "$L/app" > /tmp/mkb.log 2>&1 && ok "образ catalog:1.0 в Minikube" || { bad "image build"; tail /tmp/mkb.log; }
