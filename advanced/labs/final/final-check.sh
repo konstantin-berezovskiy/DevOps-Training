@@ -9,6 +9,7 @@ export KUBECONFIG=${KUBECONFIG_FINAL:-$HOME/.kube/final}
 IP=$(hostname -I | awk '{print $1}')
 NET=${IP%.*}
 if [ "${NET}" = 192.168.56 ]; then INFRA=$WORK/infra/hyperv; TF=tofu; else INFRA=$WORK/infra/azure; TF=terraform; fi
+export TF_VAR_host_ip=$IP
 export TF_VAR_resource_group_name=${TF_VAR_resource_group_name:-${LAB_RESOURCE_GROUP:-}}
 STAGES=${*:-1 2 3 4 5 6 7 8 9}
 SUM=0; MAX=0; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT

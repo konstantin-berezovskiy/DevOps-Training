@@ -69,6 +69,9 @@ source ~/final/env.sh
 ls
 ```
 
+!!! success "Проверка"
+    Последняя строка вывода `env.sh`: `Стенд: Hyper-V`. Если там другой стенд, откройте [описание для него](final.md): адреса узлов у стендов разные.
+
 !!! warning "Новый терминал"
     Команды ниже используют переменные `$WORK`, `$IP`, `$REG` и `KUBECONFIG`. В каждом новом терминале сначала выполните `source ~/final/env.sh`.
 
@@ -232,6 +235,9 @@ cd $WORK/ansible && tree . && cat site.yml group_vars/all.yml
 cat roles/node/tasks/main.yml roles/control/tasks/main.yml roles/worker/tasks/main.yml
 ansible all -m ping
 ```
+
+!!! success "Проверка"
+    `node1` и `node2` ответили `pong`. Если `UNREACHABLE`, посмотрите адреса в `inventory.ini`: должны быть `192.168.56.11` и `192.168.56.12`.
 
 | Роль | Что делает |
 |---|---|
@@ -583,6 +589,9 @@ cd ~/advanced/lab3/gitlab && docker compose stop
 |---|---|
 | `kubectl`: `connection refused ... localhost:8080` | Не загружены переменные: `source ~/final/env.sh` |
 | `tofu apply`: `port is already allocated` | Порт 8000-8002 занят контейнером другой работы: `docker ps`, затем `docker stop <имя>` и повторите |
+| `ansible all -m ping`: `UNREACHABLE`, в инвентаре адреса `10.10.1.x` | Этап 2 выполнен по описанию другого стенда. Выполните `source ~/final/env.sh` и этап 2 по этому описанию: инвентарь создастся заново |
+| `tofu` спрашивает значение `var.host_ip` | Не загружены переменные: прервите команду (Ctrl+C) и выполните `source ~/final/env.sh` |
+| `Вариант Hyper-V запущен на другом стенде` | Вы на стенде Azure. Работайте по [описанию для Azure](final.md) |
 | `Backend initialization required` | Выполните `init -backend-config=state.hcl` |
 | Плейбук остановился на загрузке пакетов или образов | Сбой сети: запустите `ansible-playbook site.yml` ещё раз, готовые шаги пропустятся |
 | `kubeadm init`: `[ERROR NumCPU]` | Добавьте узлам второй vCPU, см. этап 0 |

@@ -70,6 +70,9 @@ source ~/final/env.sh
 ls
 ```
 
+!!! success "Проверка"
+    Последняя строка вывода `env.sh`: `[[azure:Стенд: Azure]][[hyperv:Стенд: Hyper-V]]`. Если там другой стенд, откройте [описание для него]([[azure:final-hyperv.md]][[hyperv:final.md]]): адреса узлов у стендов разные.
+
 !!! warning "Новый терминал"
     Команды ниже используют переменные `$WORK`, `$IP`, `$REG` и `KUBECONFIG`. В каждом новом терминале сначала выполните `source ~/final/env.sh`.
 
@@ -252,6 +255,9 @@ cd $WORK/ansible && tree . && cat site.yml group_vars/all.yml
 cat roles/node/tasks/main.yml roles/control/tasks/main.yml roles/worker/tasks/main.yml
 ansible all -m ping
 ```
+
+!!! success "Проверка"
+    `node1` и `node2` ответили `pong`. Если `UNREACHABLE`, посмотрите адреса в `inventory.ini`: должны быть [[azure:`10.10.1.11` и `10.10.1.12`]][[hyperv:`192.168.56.11` и `192.168.56.12`]].
 
 | Роль | Что делает |
 |---|---|
@@ -603,7 +609,10 @@ cd ~/advanced/lab3/gitlab && docker compose stop
 |---|---|
 | `kubectl`: `connection refused ... localhost:8080` | Не загружены переменные: `source ~/final/env.sh` |
 | [[azure:`terraform apply`]][[hyperv:`tofu apply`]]: `port is already allocated` | Порт 8000-8002 занят контейнером другой работы: `docker ps`, затем `docker stop <имя>` и повторите |
-| `Backend initialization required` | Выполните `init -backend-config=state.hcl` |
+| `ansible all -m ping`: `UNREACHABLE`, в инвентаре адреса [[azure:`192.168.56.x`]][[hyperv:`10.10.1.x`]] | Этап 2 выполнен по описанию другого стенда. Выполните `source ~/final/env.sh` и этап 2 по этому описанию: инвентарь создастся заново |
+[[hyperv:| `tofu` спрашивает значение `var.host_ip` | Не загружены переменные: прервите команду (Ctrl+C) и выполните `source ~/final/env.sh` |
+| `Вариант Hyper-V запущен на другом стенде` | Вы на стенде Azure. Работайте по [описанию для Azure](final.md) |
+]]| `Backend initialization required` | Выполните `init -backend-config=state.hcl` |
 | Плейбук остановился на загрузке пакетов или образов | Сбой сети: запустите `ansible-playbook site.yml` ещё раз, готовые шаги пропустятся |
 | `kubeadm init`: `[ERROR NumCPU]` | [[azure:На узле один vCPU, сообщите преподавателю]][[hyperv:Добавьте узлам второй vCPU, см. этап 0]] |
 | `ImagePullBackOff`: `401` или `403` | Неверный токен развёртывания: повторите команду Helm с правильными `DEPLOY_USER` и `DEPLOY_PASSWORD` |

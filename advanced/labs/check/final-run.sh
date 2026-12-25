@@ -82,6 +82,7 @@ st_tasks(){   # решения этапа 9: SOL=<папка instructor/final-la
   id=$(push "feat: PDB и резервная копия") && wait_pipe "$id" && ok "конвейер $id" || bad "конвейер"; st_production
   kubectl -n shop-production create job --from=cronjob/shop-backup backup-1 && kubectl -n shop-production wait --for=condition=complete job/backup-1 --timeout=90s && kubectl -n shop-production logs job/backup-1
   python3 "$SOL/infra.py" "$WORK/infra"
+  export TF_VAR_host_ip=$IP
   if [ "${IP%.*}" = 192.168.56 ]; then cd "$WORK/infra/hyperv"; T=tofu; else cd "$WORK/infra/azure"; T=terraform; export TF_VAR_resource_group_name=$LAB_RESOURCE_GROUP; fi
   $T apply -auto-approve | tail -8
 }

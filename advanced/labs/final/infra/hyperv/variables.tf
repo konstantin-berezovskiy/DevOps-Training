@@ -4,6 +4,15 @@ variable "workstation" {
   default     = "192.168.56.10"
 }
 
+variable "host_ip" {
+  description = "Адрес машины, на которой запущен код. Значение задаёт env.sh (TF_VAR_host_ip)"
+  type        = string
+  validation {
+    condition     = var.host_ip == var.workstation
+    error_message = "Вариант Hyper-V запущен на другом стенде: адрес этой машины ${var.host_ip}, а нужен ${var.workstation}. На стенде Azure откройте описание final.md и каталог infra/azure."
+  }
+}
+
 # Серверы — существующие VM стенда. Код их не создаёт, а описывает: отсюда инвентарь Ansible и адреса шлюза
 variable "servers" {
   description = "Узлы кластера: имя -> адрес и роль (control или worker)"
