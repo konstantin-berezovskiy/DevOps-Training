@@ -2,6 +2,9 @@
 
 **Время:** 5 академических часов · **Стенд:** `workstation` (GitLab, GitLab Runner), `node1` (staging), `node2` (production) · **Модуль:** 3. CI/CD на примере GitLab CI
 
+!!! tip "Без Azure"
+    Вариант работы для локальных VM Hyper-V (серверы 214 и 223): [ЛР 3 (Hyper-V)](lab3-hyperv.md).
+
 ## Цели
 
 После выполнения работы вы сможете:

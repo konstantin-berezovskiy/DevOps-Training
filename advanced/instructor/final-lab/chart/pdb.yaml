@@ -1,0 +1,10 @@
+{{- if gt (int .Values.api.replicas) 1 }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ .Release.Name }}-api
+  labels: {{- include "shop.labels" . | nindent 4 }}
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { app: api, release: {{ .Release.Name }} } }
+{{- end }}

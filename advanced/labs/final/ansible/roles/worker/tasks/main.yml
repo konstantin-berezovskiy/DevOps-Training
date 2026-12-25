@@ -1,0 +1,13 @@
+- name: Узел уже в кластере?
+  ansible.builtin.stat: { path: /etc/kubernetes/kubelet.conf }
+  register: joined
+
+- name: Команда присоединения с новым токеном
+  ansible.builtin.command: kubeadm token create --ttl 1h --print-join-command
+  delegate_to: "{{ groups['control'][0] }}"
+  register: join
+  when: not joined.stat.exists
+
+- name: Присоединить узел (kubeadm join)
+  ansible.builtin.command: "{{ join.stdout }}"
+  when: not joined.stat.exists

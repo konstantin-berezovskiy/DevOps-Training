@@ -1,0 +1,15 @@
+# Установка: kubectl apply -k k8s   (секреты quiz-secrets и quiz-registry создаются заранее, см. инструкцию)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: quiz
+resources: [namespace.yaml, postgres.yaml, quiz.yaml]
+configMapGenerator:
+  - name: quiz-config
+    literals:
+      - TIME_LIMIT_MIN=45
+      - PASS_PERCENT=70
+      - SHOW_ANSWERS=0
+images:
+  - name: quiz                    # меняет команда: kustomize edit set image quiz=<реестр>/quiz:1.0
+    newName: quiz
+    newTag: "1.0"

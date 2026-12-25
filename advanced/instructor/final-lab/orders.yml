@@ -1,0 +1,8 @@
+groups:
+  - name: orders
+    rules:
+      - alert: ShopOrdersStuck
+        expr: shop_queue_length > 20
+        for: 1m
+        labels: { severity: warning }
+        annotations: { summary: "«Магазин» ({{ $labels.env }}): в очереди {{ $value }} заказов" }

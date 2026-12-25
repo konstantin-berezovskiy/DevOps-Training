@@ -25,3 +25,5 @@ Vagrantfile text eol=lf
 .helmignore text eol=lf
 .dockerignore text eol=lf
 advanced/labs/lab1/hooks/* text eol=lf
+*.template text eol=lf
+*.dat text eol=lf

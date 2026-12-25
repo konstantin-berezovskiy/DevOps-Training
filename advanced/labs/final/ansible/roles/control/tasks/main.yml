@@ -1,0 +1,73 @@
+- name: Конфигурация kubeadm
+  ansible.builtin.copy:
+    dest: /etc/kubernetes/kubeadm-config.yaml
+    mode: "0600"
+    content: |
+      apiVersion: kubeadm.k8s.io/v1beta4
+      kind: ClusterConfiguration
+      clusterName: final
+      controlPlaneEndpoint: "{{ inventory_hostname }}:6443"
+      apiServer:
+        certSANs: ["{{ ansible_host }}", "{{ inventory_hostname }}"]
+      networking:
+        podSubnet: {{ pod_subnet }}
+      ---
+      apiVersion: kubelet.config.k8s.io/v1beta1
+      kind: KubeletConfiguration
+      cgroupDriver: systemd
+
+- name: Создать кластер (kubeadm init, 1-3 минуты)
+  ansible.builtin.command: kubeadm init --config /etc/kubernetes/kubeadm-config.yaml
+  args:
+    creates: /etc/kubernetes/admin.conf
+
+- name: Сеть подов, хранилище и доступ для Prometheus
+  ansible.builtin.command: kubectl --kubeconfig /etc/kubernetes/admin.conf apply -f {{ item }}
+  loop:
+    - https://github.com/flannel-io/flannel/releases/download/{{ flannel_version }}/kube-flannel.yml
+    - https://raw.githubusercontent.com/rancher/local-path-provisioner/{{ local_path_version }}/deploy/local-path-storage.yaml
+  register: apply
+  changed_when: "'created' in apply.stdout or 'configured' in apply.stdout"
+  retries: 5
+  delay: 5
+  until: apply is success
+
+- name: Манифест доступа для Prometheus
+  ansible.builtin.copy: { src: prometheus-access.yaml, dest: /etc/kubernetes/prometheus-access.yaml, mode: "0644" }
+
+- name: Доступ для Prometheus
+  ansible.builtin.command: kubectl --kubeconfig /etc/kubernetes/admin.conf apply -f /etc/kubernetes/prometheus-access.yaml
+  register: access
+  changed_when: "'created' in access.stdout or 'configured' in access.stdout"
+
+- name: Класс хранилища local-path — по умолчанию
+  ansible.builtin.command: >
+    kubectl --kubeconfig /etc/kubernetes/admin.conf annotate storageclass local-path
+    storageclass.kubernetes.io/is-default-class=true --overwrite
+  register: sc
+  changed_when: false
+
+- name: На стенде два узла, поэтому поды приложений разрешены и на управляющем
+  ansible.builtin.command: >
+    kubectl --kubeconfig /etc/kubernetes/admin.conf taint node {{ inventory_hostname }}
+    node-role.kubernetes.io/control-plane:NoSchedule-
+  register: taint
+  changed_when: taint.rc == 0
+  failed_when: taint.rc != 0 and 'not found' not in taint.stderr
+
+- name: Прочитать kubeconfig
+  ansible.builtin.slurp: { src: /etc/kubernetes/admin.conf }
+  register: admin_conf
+
+- name: Каталог ~/.kube на рабочей VM
+  ansible.builtin.file: { path: "{{ kubeconfig_local | dirname }}", state: directory, mode: "0700" }
+  delegate_to: localhost
+  become: false
+
+- name: Доступ к кластеру с рабочей VM (адрес вместо имени node1)
+  ansible.builtin.copy:
+    dest: "{{ kubeconfig_local }}"
+    mode: "0600"
+    content: "{{ admin_conf.content | b64decode | replace(inventory_hostname + ':6443', ansible_host + ':6443') }}"
+  delegate_to: localhost
+  become: false

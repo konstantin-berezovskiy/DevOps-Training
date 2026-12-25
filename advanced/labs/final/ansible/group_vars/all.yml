@@ -1,0 +1,6 @@
+k8s_minor: v1.38
+pod_subnet: 10.244.0.0/16            # подсеть подов Flannel по умолчанию
+flannel_version: v0.29.0
+local_path_version: v0.0.39
+node_exporter_version: 1.13.1
+kubeconfig_local: ~/.kube/final      # сюда на рабочую VM копируется доступ к кластеру

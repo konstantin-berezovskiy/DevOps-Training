@@ -18,6 +18,7 @@ $decks = [ordered]@{
     'module3.py' = 'Модуль 3 - GitLab CI-CD.pptx'
     'module4.py' = 'Модуль 4 - Мониторинг и журналы.pptx'
     'module5.py' = 'Модуль 5 - Kubernetes.pptx'
+    'final.py'   = 'Итоговая работа.pptx'
 }
 Push-Location $PSScriptRoot
 try {

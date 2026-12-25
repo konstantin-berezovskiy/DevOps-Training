@@ -35,9 +35,19 @@ markdown_extensions:
 nav:
   - Начало: index.md
   - Стенд и подключение: stand.md
+  - Локальный стенд Hyper-V: stand-hyperv.md
   - Лабораторные работы:
       - "ЛР 1. Git": labs/lab1.md
       - "ЛР 2. Terraform и Ansible": labs/lab2.md
       - "ЛР 3. GitLab CI/CD": labs/lab3.md
       - "ЛР 4. Мониторинг и журналы": labs/lab4.md
       - "ЛР 5. Kubernetes": labs/lab5.md
+      - "Итоговая работа": labs/final.md
+      - "Итоговый тест: установка": labs/final-quiz.md
+  - Лабораторные работы на локальном стенде (Hyper-V):
+      - "ЛР 1. Git": labs/lab1-hyperv.md
+      - "ЛР 2. OpenTofu и Ansible": labs/lab2-hyperv.md
+      - "ЛР 3. GitLab CI/CD": labs/lab3-hyperv.md
+      - "ЛР 4. Мониторинг и журналы": labs/lab4-hyperv.md
+      - "ЛР 5. Kubernetes": labs/lab5-hyperv.md
+      - "Итоговая работа": labs/final-hyperv.md

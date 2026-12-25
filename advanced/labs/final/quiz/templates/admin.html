@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block body %}
+<header><b>Результаты слушателей</b><a class="btn" href="/admin/results.csv">CSV</a></header>
+<main><table><tr><th>Слушатель</th><th>Группа</th><th>Начат</th><th>Результат</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.name }}</td><td>{{ r.team }}</td><td>{{ r.started_at.astimezone(tz).strftime("%d.%m %H:%M") }}</td>
+{% if r.finished_at %}<td class="{{ 'ok' if is_passed(r.score) else 'bad' }}">{{ r.score }} из {{ total }}</td><td><a href="/admin/{{ r.id }}.pdf">PDF с ответами</a></td>
+{% else %}<td>не завершён</td><td></td>{% endif %}</tr>{% else %}<tr><td colspan="5">Попыток пока нет</td></tr>{% endfor %}
+</table></main>{% endblock %}

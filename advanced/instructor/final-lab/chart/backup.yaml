@@ -1,0 +1,60 @@
+{{/* Под, который снимает копию. Дамп и сжатие — разными командами: иначе сбой pg_dump останется незамеченным */}}
+{{- define "shop.backupPod" -}}
+restartPolicy: Never
+containers:
+  - name: backup
+    image: postgres:17-alpine
+    command: [sh, -ec]
+    args:
+      - |
+        f=/backup/shop-$(date +%Y%m%d-%H%M%S).sql.gz
+        until pg_isready -q -h {{ .Release.Name }}-db -U shop; do sleep 2; done
+        pg_dump -h {{ .Release.Name }}-db -U shop shop > /tmp/dump.sql
+        gzip -c /tmp/dump.sql > "$f"
+        ls -t /backup/shop-*.sql.gz | tail -n +8 | xargs -r rm --
+        ls -l /backup
+    env:
+      - name: PGPASSWORD
+        valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-db, key: password } }
+    volumeMounts: [{ name: backup, mountPath: /backup }]
+volumes:
+  - name: backup
+    persistentVolumeClaim: { claimName: {{ .Release.Name }}-backup }
+{{- end }}
+{{- if eq .Values.env "production" }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Release.Name }}-backup
+  labels: {{- include "shop.labels" . | nindent 4 }}
+  annotations: { helm.sh/resource-policy: keep }      # копии переживут удаление релиза
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-backup
+  labels: {{- include "shop.labels" . | nindent 4 }}
+spec:
+  schedule: "0 3 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec: {{- include "shop.backupPod" . | nindent 10 }}
+---
+# Копия при каждом выпуске. Заодно решает проблему ожидания: local-path создаёт том только для первого пода,
+# а Helm с --rollback-on-failure ждёт готовности тома и без этого задания откатил бы выпуск по тайм-ауту
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-backup-r{{ .Release.Revision }}
+  labels: {{- include "shop.labels" . | nindent 4 }}
+spec:
+  backoffLimit: 2
+  template:
+    spec: {{- include "shop.backupPod" . | nindent 6 }}
+{{- end }}

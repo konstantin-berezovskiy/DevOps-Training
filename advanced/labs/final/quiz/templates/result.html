@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block body %}
+<header><b>Результат теста</b></header>
+<main><div class="card">
+  <p>{{ r.name }}{% if r.team %}, группа {{ r.team }}{% endif %} · {{ r.date }} (МСК) · {{ r.minutes }} мин</p>
+  <h1 class="{{ 'ok' if r.passed else 'bad' }}">{{ r.score }} из {{ r.total }} ({{ r.percent }} %) — {{ "зачёт" if r.passed else "незачёт" }}</h1>
+  <a class="btn" href="/result/{{ r.id }}.pdf">Скачать PDF</a>
+</div>
+<table><tr><th>Тема</th><th>Верно</th></tr>
+{% for t, v in r.topics.items() %}<tr><td>{{ t }}</td><td>{{ v[0] }} из {{ v[1] }}</td></tr>{% endfor %}</table>
+{% for q in r.rows %}<div class="card"><b>{{ q.n }}. {{ q.text }}</b>
+  <p class="{{ 'ok' if q.ok else 'bad' }}">{{ "Верно" if q.ok else "Неверно" }}: {{ q.answer }}</p>
+  {% if show %}{% if not q.ok %}<p>Правильный ответ: {{ q.right }}</p>{% endif %}<p class="muted">{{ q.why }}</p>{% endif %}
+</div>{% endfor %}
+</main>{% endblock %}

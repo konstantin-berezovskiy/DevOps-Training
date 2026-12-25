@@ -2,6 +2,9 @@
 
 **Время:** 5 академических часов · **Стенд:** `node1`, `node2` (кластер kubeadm), `workstation` (Minikube, kubectl, Helm, Kustomize, istioctl) · **Модуль:** 5. Kubernetes и DevOps
 
+!!! tip "Без Azure"
+    Вариант работы для локальных VM Hyper-V (серверы 214 и 223): [ЛР 5 (Hyper-V)](lab5-hyperv.md).
+
 ## Цели
 
 После выполнения работы вы сможете:
@@ -52,9 +55,6 @@ kubectl version --client; helm version --short; kustomize version; istioctl vers
 
 !!! warning "Узлы node1 и node2"
     Задание 1 превращает узлы в кластер Kubernetes. Контейнеры Docker из ЛР 3 продолжают работать рядом (оба используют containerd), но развёртывание ЛР 3 на узлы после этого лучше не повторять.
-
-!!! note "Локальный стенд Hyper-V"
-    Задания 2–5 выполняются так же, но сначала установите Kustomize и istioctl. Для задания 1 узлам нужно не меньше 2 vCPU (по умолчанию у них 1): выключите `devops-node1` и `devops-node2` и выполните на сервере `Set-VMProcessor devops-node1,devops-node2 -Count 2`. Вместо `10.10.1.11` используйте `192.168.56.11`.
 
 ---
 

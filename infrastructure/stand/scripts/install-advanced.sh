@@ -2,6 +2,7 @@
 # Дополнение стенда для курса «DevOps для инженеров. Углублённый уровень».
 # Ставится поверх install-workstation.sh (базовый уровень) на рабочую VM; повторный запуск безопасен.
 #   sudo bash install-advanced.sh [<пользователь>]
+# Локальный стенд Hyper-V: sudo REGISTRY=192.168.56.10:5050 bash install-advanced.sh (это делает hyperv/sync-local.ps1 -Tools)
 # Что добавляет:
 #   - Helm 4, Kustomize, istioctl (Istio с примерами в /opt/istio);
 #   - Docker: доверие к реестру GitLab по HTTP (10.10.1.10:5050), vm.max_map_count для Elasticsearch;
@@ -24,6 +25,7 @@ IMAGES=(
   prom/prometheus:v3.17.0 prom/alertmanager:v0.35.1 prom/node-exporter:v1.13.1 grafana/grafana:13.4.0
   ghcr.io/google/cadvisor:v0.61.1
   docker.elastic.co/elasticsearch/elasticsearch:9.6.0 docker.elastic.co/logstash/logstash:9.6.0
+  nginxinc/nginx-unprivileged:alpine redis:8-alpine postgres:17-alpine alpine/helm:4.3.3 python:3.12-slim nginx:alpine
   docker.elastic.co/kibana/kibana:9.6.0 docker.elastic.co/beats/filebeat:9.6.0
 )
 
@@ -51,16 +53,18 @@ if ! /usr/local/bin/istioctl version --remote=false 2>/dev/null | grep -q "${IST
 fi
 
 log "Elasticsearch: vm.max_map_count"
-echo 'vm.max_map_count=262144' > /etc/sysctl.d/90-elasticsearch.conf
-sysctl -q --system
+if [ "$(sysctl -n vm.max_map_count)" -lt 262144 ]; then   # в Ubuntu 24.04 значение по умолчанию уже больше
+  echo 'vm.max_map_count=262144' > /etc/sysctl.d/90-elasticsearch.conf
+  sysctl -q --system
+fi
 
 log "Docker: реестр GitLab по HTTP (${REGISTRY})"
 DJ=/etc/docker/daemon.json
 [ -s "$DJ" ] || echo '{}' > "$DJ"
 if ! jq -e --arg r "$REGISTRY" '(."insecure-registries" // []) | index($r)' "$DJ" >/dev/null; then
   jq --arg r "$REGISTRY" '."insecure-registries" = ((."insecure-registries" // []) + [$r] | unique)' "$DJ" > "$DJ.new" && mv "$DJ.new" "$DJ"
-  # Перезапуск Docker останавливает контейнеры (в т.ч. Minikube): minikube start поднимет кластер снова
-  systemctl restart docker
+  # insecure-registries применяется без перезапуска: работающие контейнеры не останавливаются
+  systemctl reload docker
 fi
 
 log "Автодополнение"
@@ -79,6 +83,13 @@ for img in "${IMAGES[@]}"; do
   docker image inspect "$img" >/dev/null 2>&1 && continue
   for try in 1 2 3; do docker pull -q "$img" && break; echo "WARN: попытка $try загрузить $img"; sleep 15; done
 done
+
+log "Minikube: базовый образ и компоненты Kubernetes (ЛР 5)"
+# Отдельный профиль, чтобы не зафиксировать параметры профиля adv, который создаёт слушатель
+if ! ls "${STUDENT_HOME}"/.minikube/cache/preloaded-tarball/*containerd*.lz4 >/dev/null 2>&1; then
+  sudo -u "${STUDENT_USER}" -H minikube start -p cache --driver=docker --download-only || echo "WARN: загрузка для Minikube не удалась"
+  sudo -u "${STUDENT_USER}" -H minikube delete -p cache >/dev/null 2>&1 || true
+fi
 
 log "Docker на node1/node2 (цели развёртывания ЛР 3)"
 NODES_PLAYBOOK="$(dirname "$(readlink -f "$0")")/advanced-nodes.yml"

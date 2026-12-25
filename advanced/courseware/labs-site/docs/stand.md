@@ -39,6 +39,7 @@
 | 3000 | Grafana | ЛР 4 | `admin` / `devops` |
 | 5601 | Kibana | ЛР 4 | — |
 | 8000 | «Каталог» на рабочей VM | ЛР 4 | — |
+| 8000, 8001, 8002 | «Магазин» (production, staging) и итоговый тест | Итоговая работа | `/admin`: `teacher` / ваш пароль |
 | 18080 | Istio ingress (через `kubectl port-forward --address 0.0.0.0`) | ЛР 5 | — |
 
 ## Память рабочей VM

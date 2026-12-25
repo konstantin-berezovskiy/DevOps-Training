@@ -1,0 +1,8 @@
+# cp terraform.tfvars.example terraform.tfvars
+allowed_cidr = "192.168.56.0/24"
+
+# servers = {
+#   node1       = { address = "192.168.56.11", roles = ["web", "lb"] }
+#   node2       = { address = "192.168.56.12", roles = ["web"] }
+#   workstation = { address = "192.168.56.10", roles = ["web"] }   # задание 3: третий веб-сервер
+# }

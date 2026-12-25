@@ -60,6 +60,15 @@ vagrant ssh workstation
 
 Hyper-V: на Windows Server нет Default Switch, поэтому сначала запустите `local/setup-hyperv-host.ps1` (коммутатор LabNAT + NAT + DHCP с резервированием IP по MAC). В Vagrantfile MAC-адреса машин фиксированы, поэтому IP совпадают с Ansible-инвентарём (192.168.56.10–.12). Вложенная виртуализация для Minikube внутри Ubuntu не нужна: используется драйвер `docker`.
 
+### Углублённый курс на локальных VM
+
+Все пять работ выполняются на VM Hyper-V без Azure; описания с пометкой «(Hyper-V)» — `advanced/courseware/labs-site/docs/labs/labN-hyperv.md`.
+
+- `hyperv/sync-local.ps1 -Server <сервер> -Credential (Get-Credential)` копирует материалы в `~/course/advanced` рабочей VM, заменяет в файлах ЛР 3–5 адреса `10.10.1.x` на `192.168.56.x` и ставит OpenTofu с локальным зеркалом провайдеров (ЛР 2).
+- Ключ `-Tools` (один раз на стенд, 10–15 минут) дополнительно ставит инструменты и образы ЛР 3–5 и Docker на `node1`/`node2`. Работающие контейнеры рабочей VM не останавливаются.
+- `workplace/add-local-practice.ps1` на сервере слушателя создаёт рабочую область VS Code и ярлык.
+- Описания ЛР 1, 3, 4 и 5 для Hyper-V создаёт `make-hyperv-docs.py` из описаний для Azure: правьте `labN.md` и запускайте скрипт. ЛР 2 ведётся отдельно.
+
 ## Что проверено
 
 Пробный прогон в Azure 14.12.2026 (West Europe, 1 слушатель, `azcli/deploy-stand.ps1` с ПК преподавателя):

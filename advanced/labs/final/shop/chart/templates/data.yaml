@@ -1,0 +1,70 @@
+# Хранилища: PostgreSQL (StatefulSet с томом) и Redis (очередь, без тома)
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Release.Name }}-db
+  labels: {{- include "shop.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ .Release.Name }}-db
+  replicas: 1
+  selector: { matchLabels: { app: db, release: {{ .Release.Name }} } }
+  template:
+    metadata:
+      labels: { app: db, release: {{ .Release.Name }}, env: {{ .Values.env }} }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          env:
+            - { name: POSTGRES_USER, value: shop }
+            - { name: POSTGRES_DB, value: shop }
+            - { name: PGDATA, value: /data/pgdata }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-db, key: password } }
+          ports: [{ name: pg, containerPort: 5432 }]
+          readinessProbe: { exec: { command: [pg_isready, -U, shop, -h, 127.0.0.1] }, periodSeconds: 5 }
+          resources: { requests: { cpu: 25m, memory: 64Mi }, limits: { memory: 256Mi } }
+          volumeMounts: [{ name: data, mountPath: /data }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: {{ .Values.postgres.storage }} } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-db
+  labels: {{- include "shop.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  selector: { app: db, release: {{ .Release.Name }} }
+  ports: [{ port: 5432 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-redis
+  labels: {{- include "shop.labels" . | nindent 4 }}
+spec:
+  selector: { matchLabels: { app: redis, release: {{ .Release.Name }} } }
+  template:
+    metadata:
+      labels: { app: redis, release: {{ .Release.Name }}, env: {{ .Values.env }} }
+    spec:
+      containers:
+        - name: redis
+          image: redis:8-alpine
+          args: ["--save", "", "--maxmemory", "48mb"]
+          ports: [{ containerPort: 6379 }]
+          readinessProbe: { exec: { command: [redis-cli, ping] }, periodSeconds: 5 }
+          resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { memory: 96Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-redis
+  labels: {{- include "shop.labels" . | nindent 4 }}
+spec:
+  selector: { app: redis, release: {{ .Release.Name }} }
+  ports: [{ port: 6379 }]

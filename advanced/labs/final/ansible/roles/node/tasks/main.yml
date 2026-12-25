@@ -1,0 +1,105 @@
+# Всё, что нужно любому узлу до kubeadm: ядро, containerd, пакеты Kubernetes, доверие реестру GitLab
+- name: Модули ядра для сети контейнеров
+  community.general.modprobe:
+    name: "{{ item }}"
+    persistent: present
+  loop: [overlay, br_netfilter]
+
+- name: Пересылка пакетов и iptables для мостов
+  ansible.posix.sysctl:
+    name: "{{ item }}"
+    value: "1"
+    sysctl_file: /etc/sysctl.d/99-kubernetes.conf
+  loop: [net.ipv4.ip_forward, net.bridge.bridge-nf-call-iptables, net.bridge.bridge-nf-call-ip6tables]
+
+- name: Имена узлов в /etc/hosts
+  ansible.builtin.blockinfile:
+    path: /etc/hosts
+    marker: "# {mark} kubernetes nodes"
+    block: |
+      {% for h in groups['all'] | sort %}
+      {{ hostvars[h].ansible_host }} {{ h }}
+      {% endfor %}
+
+- name: Своп выключен
+  ansible.builtin.command: swapoff -a
+  when: ansible_facts.swaptotal_mb > 0
+  changed_when: true
+
+- name: Своп не включится после перезагрузки
+  ansible.builtin.replace:
+    path: /etc/fstab
+    regexp: '^([^#\n]\S*\s+\S+\s+swap\s.*)$'
+    replace: '# \1'
+
+- name: Пакеты containerd и gpg
+  ansible.builtin.apt:
+    name: [containerd, gpg]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Каталоги containerd
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: [/etc/containerd, "/etc/containerd/certs.d/{{ registry }}"]
+
+- name: Стандартная конфигурация containerd
+  ansible.builtin.command: containerd config default
+  register: containerd_default
+  changed_when: false
+
+# Один каталог в config_path: список «каталог:каталог» из конфигурации по умолчанию containerd 2.2 не читает
+- name: Конфигурация containerd — cgroup systemd, каталог настроек реестров
+  ansible.builtin.copy:
+    dest: /etc/containerd/config.toml
+    mode: "0644"
+    content: |
+      {{ containerd_default.stdout
+         | regex_replace('SystemdCgroup = false', 'SystemdCgroup = true')
+         | regex_replace("(?m)^( +)config_path = .*$", "\1config_path = '/etc/containerd/certs.d'") }}
+  notify: Перезапустить containerd
+
+- name: Реестр GitLab доступен по HTTP
+  ansible.builtin.copy:
+    dest: "/etc/containerd/certs.d/{{ registry }}/hosts.toml"
+    mode: "0644"
+    content: |
+      server = "http://{{ registry }}"
+      [host."http://{{ registry }}"]
+        capabilities = ["pull", "resolve"]
+
+- name: Применить настройки containerd сейчас
+  ansible.builtin.meta: flush_handlers
+
+- name: Каталог ключей apt
+  ansible.builtin.file: { path: /etc/apt/keyrings, state: directory, mode: "0755" }
+
+- name: Ключ репозитория Kubernetes
+  ansible.builtin.shell: >
+    set -o pipefail; curl -fsSL https://pkgs.k8s.io/core:/stable:/{{ k8s_minor }}/deb/Release.key
+    | gpg --dearmor -o /etc/apt/keyrings/kubernetes.gpg
+  args:
+    executable: /bin/bash
+    creates: /etc/apt/keyrings/kubernetes.gpg
+
+- name: Репозиторий Kubernetes {{ k8s_minor }}
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/etc/apt/keyrings/kubernetes.gpg] https://pkgs.k8s.io/core:/stable:/{{ k8s_minor }}/deb/ /"
+    filename: kubernetes
+
+- name: Пакеты kubeadm, kubelet, kubectl
+  ansible.builtin.apt:
+    name: [kubeadm, kubelet, kubectl]
+    state: present
+
+- name: Закрепить версии пакетов
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: hold
+  loop: [kubeadm, kubelet, kubectl]
+
+- name: Служба kubelet включена
+  ansible.builtin.systemd_service: { name: kubelet, enabled: true }

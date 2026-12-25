@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: quiz }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: quiz } }
+  template:
+    metadata:
+      labels: { app: quiz, env: production }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000" }
+    spec:
+      imagePullSecrets: [{ name: quiz-registry }]      # нужен только для закрытого реестра
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: quiz
+          image: quiz
+          imagePullPolicy: IfNotPresent
+          envFrom: [{ configMapRef: { name: quiz-config } }]
+          env:
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: quiz-secrets, key: db-password } }
+            - { name: DATABASE_URL, value: "postgresql://quiz:$(DB_PASSWORD)@quiz-db:5432/quiz" }
+            - name: ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: quiz-secrets, key: admin-password } }
+          ports: [{ name: http, containerPort: 8000 }]
+          startupProbe:   { httpGet: { path: /health, port: http }, periodSeconds: 2, failureThreshold: 45 }
+          readinessProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          livenessProbe:  { httpGet: { path: /health, port: http }, periodSeconds: 10, timeoutSeconds: 3 }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          resources: { requests: { cpu: 25m, memory: 64Mi }, limits: { memory: 256Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: quiz }
+spec:
+  type: NodePort
+  selector: { app: quiz }
+  ports: [{ port: 80, targetPort: http, nodePort: 30082 }]

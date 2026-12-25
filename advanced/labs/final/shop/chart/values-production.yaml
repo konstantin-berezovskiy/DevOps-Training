@@ -1,0 +1,4 @@
+env: production
+color: "#2e7d32"
+api: { replicas: 2 }
+web: { replicas: 2, nodePort: 30080 }

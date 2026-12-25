@@ -1,0 +1,4 @@
+route: { receiver: lab, group_by: [alertname, env], group_wait: 10s, group_interval: 30s, repeat_interval: 1h }
+receivers:
+  - name: lab
+    webhook_configs: [{ url: "http://alert-receiver:5001/", send_resolved: true }]

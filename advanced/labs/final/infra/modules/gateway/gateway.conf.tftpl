@@ -1,0 +1,21 @@
+# Сгенерировано Terraform: upstream и server на каждый маршрут
+%{ for name, r in routes ~}
+upstream ${name} {
+%{ for n in nodes ~}
+    server ${n}:${r.node_port} max_fails=2 fail_timeout=5s;
+%{ endfor ~}
+}
+server {
+    listen ${r.port};
+%{ for c in allow ~}
+    allow ${c};
+%{ endfor ~}
+    deny  all;
+    location / {
+        proxy_pass http://${name};
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_connect_timeout 2s;
+    }
+}
+%{ endfor ~}
