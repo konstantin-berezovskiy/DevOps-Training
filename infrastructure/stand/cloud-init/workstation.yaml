@@ -1,0 +1,66 @@
+#cloud-config
+# Рабочая VM стенда. Общий шаблон для Bicep (bicep/) и Terraform (azure/). Имена между двойными @ подставляет развёртывание.
+hostname: workstation
+write_files:
+  - path: /home/@@USER@@/.ssh/id_ed25519
+    permissions: "0600"
+    defer: true
+    owner: "@@USER@@:@@USER@@"
+    encoding: b64
+    content: @@PRIVATE_KEY_B64@@
+  - path: /home/@@USER@@/.ssh/id_ed25519.pub
+    permissions: "0644"
+    defer: true
+    owner: "@@USER@@:@@USER@@"
+    encoding: b64
+    content: @@PUBLIC_KEY_B64@@
+  - path: /home/@@USER@@/labs/lab3/inventory.ini
+    defer: true
+    owner: "@@USER@@:@@USER@@"
+    encoding: b64
+    content: @@INVENTORY_B64@@
+  - path: /home/@@USER@@/.ssh/config
+    permissions: "0600"
+    defer: true
+    owner: "@@USER@@:@@USER@@"
+    content: |
+      Host node* 10.10.1.*
+        StrictHostKeyChecking accept-new
+  - path: /etc/hosts
+    append: true
+    encoding: b64
+    content: @@HOSTS_B64@@
+  - path: /etc/profile.d/devops-lab-env.sh
+    content: |
+      export LAB_RESOURCE_GROUP="@@LAB_RG@@"
+      export ARM_USE_MSI=true
+      export ARM_SUBSCRIPTION_ID="@@SUBSCRIPTION_ID@@"
+      export STAND_PUBLIC_IP=@@PUBLIC_IP@@
+  - path: /opt/devops-course/install-workstation.sh
+    permissions: "0755"
+    encoding: b64
+    content: @@WORKSTATION_SCRIPT_B64@@
+  - path: /opt/devops-course/install-advanced.sh
+    permissions: "0755"
+    encoding: b64
+    content: @@ADVANCED_SCRIPT_B64@@
+  - path: /opt/devops-course/advanced-nodes.yml
+    encoding: b64
+    content: @@ADVANCED_NODES_B64@@
+  - path: /opt/devops-course/first-boot.sh
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env bash
+      # Базовый курс, затем (если включён) углублённый: ему нужны готовые узлы
+      /opt/devops-course/install-workstation.sh @@USER@@ > /var/log/devops-course-install.log 2>&1
+      chown -R @@USER@@:@@USER@@ /home/@@USER@@
+      [ "@@ADVANCED@@" = "true" ] || exit 0
+      for n in $(awk '/ansible_host=/{print $1}' /home/@@USER@@/labs/lab3/inventory.ini); do
+        for i in $(seq 60); do
+          sudo -u @@USER@@ -H ssh -n -o BatchMode=yes -o ConnectTimeout=10 "$n" test -f /var/lib/devops-course-ready && break
+          sleep 15
+        done
+      done
+      /opt/devops-course/install-advanced.sh @@USER@@ > /var/log/devops-advanced-install.log 2>&1
+runcmd:
+  - [bash, /opt/devops-course/first-boot.sh]

@@ -9,9 +9,12 @@ variable "allowed_source_cidrs" { type = list(string) }
 variable "shutdown_time" { type = string }
 variable "shutdown_timezone" { type = string }
 variable "tags" { type = map(string) }
-variable "workstation_script" { type = string }
-variable "node_script" { type = string }
-variable "instructor_key" {
-  type    = string
-  default = ""
+variable "subscription_id" { type = string }
+variable "web_ports" { type = list(string) }
+variable "quiz_source_cidrs" { type = list(string) }
+variable "advanced" { type = bool }
+variable "instructor_keys" { type = list(string) }
+variable "stand_dir" {
+  description = "Каталог infrastructure/stand со scripts/ и cloud-init/"
+  type        = string
 }

@@ -1,5 +1,0 @@
-subscription_id      = "00000000-0000-0000-0000-000000000000"
-students             = ["s01", "s02", "s03"]
-location             = "westeurope"
-allowed_source_cidrs = ["203.0.113.0/24"] # IP учебного класса
-shutdown_time        = "1900"

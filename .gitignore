@@ -32,6 +32,8 @@ Thumbs.db
 # Course stand: access cards, generated keys, local workspaces
 infrastructure/stand/azcli/out*/
 infrastructure/stand/**/out/
+infrastructure/stand/stands.tfvars.json
+infrastructure/stand/bicep/main.json
 *.local.code-workspace
 courseware/labs-site/site/
 __pycache__/

@@ -1,0 +1,9 @@
+#cloud-config
+# Управляемый узел стенда. Общий шаблон для Bicep и Terraform.
+write_files:
+  - path: /opt/devops-course/install-node.sh
+    permissions: "0755"
+    encoding: b64
+    content: @@NODE_SCRIPT_B64@@
+runcmd:
+  - [bash, -c, "/opt/devops-course/install-node.sh @@USER@@ > /var/log/devops-course-install.log 2>&1"]

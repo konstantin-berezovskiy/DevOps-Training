@@ -29,11 +29,56 @@ Import-Csv .\out\access.csv | Format-Table
 
 При массовом создании VM Azure иногда отвечает `RequestsLimitReached`: скрипт сам удаляет недосозданную VM и повторяет попытку (до 3 раз). Пароли в сообщения об ошибках не выводятся. Поиск групп стенда: `az group list --query "[?tags.course && starts_with(tags.course,'devops-basic')].name" -o tsv` (проверка `tags.course &&` нужна, иначе запрос падает на группах без тегов).
 
-Альтернатива — Terraform-конфигурация в `azure/` (`terraform init && terraform apply`, затем `out/access.csv`), если у учебного центра есть доступ к дистрибутивам HashiCorp.
+### Bicep и Terraform (повторная установка)
+
+Конфигурация стендов s01, s02 и t01, снятая с Azure 26.12.2026, описана дважды: `bicep/` и `azure/` (Terraform). Обе версии читают один файл настроек и общие `cloud-init/` и `scripts/`, поэтому создают одинаковые стенды. Для каждого стенда:
+
+- группы `devops-<логин>-stand-rg` и `devops-<логин>-lab-rg` (песочница, роль Contributor у рабочей VM);
+- VNet 10.10.0.0/16 с приватной подсетью, NAT Gateway, NSG;
+- рабочая VM D4s_v5 (Premium SSD 64 ГБ, публичный IP) и узлы node1/node2 B2s (10.10.1.11, .12);
+- автоотключение в 14:30 UTC (17:30 МСК);
+- ПО базового и углублённого курсов (`"advanced": false` — только базовый).
+
+Настройки (файл не попадает в Git):
+
+```powershell
+Copy-Item stands.example.tfvars.json stands.tfvars.json   # регионы стендов сохранены, IP-адреса замените своими
+```
+
+Bicep (нужны Azure CLI и OpenSSH Client; компилятор Bicep `az` скачает сам):
+
+```powershell
+.\bicep\deploy.ps1 -SubscriptionId <id> -WhatIf      # показать изменения
+.\bicep\deploy.ps1 -SubscriptionId <id>              # создать; карточки — bicep\out\access.csv
+```
+
+Terraform (нужен доступ к registry.terraform.io; версии провайдеров закреплены в `.terraform.lock.hcl`):
+
+```powershell
+cd azure
+terraform init
+terraform apply -var subscription_id=<id> -var-file="../stands.tfvars.json"   # карточки — azure/out/access.csv
+```
+
+Состояние Terraform содержит пароли и закрытые ключи: в Git его не добавляйте. Не применяйте Bicep и Terraform к одному и тому же стенду.
+
+После установки (20–30 минут: `cat /var/lib/devops-course-ready /var/lib/devops-advanced-ready`):
+
+1. Обновите адреса `devops-<логин>` в `~/.ssh/config`: публичные IP будут новыми.
+2. Скопируйте материалы: `workplace\sync-demo.ps1 -SshHost devops-s01 -Clean`, затем то же с `-Course advanced`.
+3. На серверах слушателей запустите `workplace\setup-workplace.ps1` с новыми адресами.
+
+Квота: стенду нужно 8 vCPU, в регионе доступно 20, поэтому в одном регионе помещаются два стенда.
+
+Чего в коде нет: работ слушателей, данных GitLab и Grafana, кластеров Kubernetes и пакетов, которые ставились по ходу лабораторных (nginx, kubeadm, node_exporter и т. п.). На s01 слушатель сам поставил `net-tools`, `ansible-lint` и OpenTofu.
+
+Отличия от удалённых стендов: порты 8001–8003 открыты и на s01, s02 (раньше только на t01), DNS-имена получат другой суффикс, на рабочие VM добавляются все ключи из `azcli/keys`.
+
+**Проверено 26.12.2026:** `az bicep build` без предупреждений; `what-if` для трёх работающих стендов (существенных отличий, кроме перечисленных, нет) и для нового; `terraform validate` и `plan` (70 ресурсов); шаблоны cloud-init — `cloud-init schema`. **Не проверено:** создание стенда с нуля этим кодом (`create`/`apply`) и установка углублённого курса из cloud-init. Проверенный на практике путь — `azcli/deploy-stand.ps1` и `azcli/upgrade-advanced.ps1`.
 
 Готовность VM: установка идёт 6–12 минут после создания VM. Проверка: `ssh student@<ip> cat /var/lib/devops-course-ready` (должно вернуть `READY`), лог — `/var/log/devops-course-install.log`.
 
-Автоотключение в 19:00 (меняется `shutdown_time`). Утром включить все VM:
+Автоотключение в 14:30 UTC, это 17:30 МСК (в `deploy-stand.ps1` — `-ShutdownUtc`, в Bicep и Terraform — `shutdown_time`). Утром включить все VM:
 
 ```bash
 az vm start --ids $(az vm list --query "[?tags.course=='devops-basic'].id" -o tsv)
@@ -59,6 +104,14 @@ vagrant ssh workstation
 Для ПК с 8–12 ГБ ОЗУ: `$env:NODE_COUNT=1; $env:WS_MEMORY=6144; vagrant up`.
 
 Hyper-V: на Windows Server нет Default Switch, поэтому сначала запустите `local/setup-hyperv-host.ps1` (коммутатор LabNAT + NAT + DHCP с резервированием IP по MAC). В Vagrantfile MAC-адреса машин фиксированы, поэтому IP совпадают с Ansible-инвентарём (192.168.56.10–.12). Вложенная виртуализация для Minikube внутри Ubuntu не нужна: используется драйвер `docker`.
+
+### Повторная установка локальных стендов (серверы 214 и 223)
+
+1. На сервере, PowerShell от администратора: `hyperv\deploy-hyperv-stand.ps1` — сеть LabNAT, `workstation` и узлы. Пароль и ключи создаются на сервере (`C:\DevOpsStand\access.txt`, `keys`), в репозитории их нет.
+2. На сервере от имени слушателя: `workplace\setup-workplace.ps1`, затем `workplace\add-local-practice.ps1` — VS Code, SSH и рабочая область.
+3. С ПК преподавателя: `hyperv\sync-local.ps1 -Server <сервер> -Credential (Get-Credential) -Tools` — материалы и инструменты углублённого курса.
+
+`deploy-hyperv-stand.ps1` собран из `deploy-hyperv-stand.template.ps1` и `install-workstation-noterraform.sh`. Удалить VM: ключ `-Remove`.
 
 ### Углублённый курс на локальных VM
 

@@ -3,19 +3,29 @@ variable "subscription_id" {
   type        = string
 }
 
-variable "students" {
-  description = "Логины слушателей (латиница, цифры, до 10 символов): [\"s01\", \"s02\", ...]"
-  type        = list(string)
+variable "stands" {
+  description = "Стенды: логин (латиница, цифры, до 10 символов) => регион и доступ. Пример — ../stands.example.tfvars.json"
+  type = map(object({
+    location             = string
+    allowed_source_cidrs = optional(list(string))     # по умолчанию общий allowed_source_cidrs
+    quiz_source_cidrs    = optional(list(string), []) # кому открыть только порт 8002 (итоговый тест)
+  }))
   validation {
-    condition     = alltrue([for s in var.students : can(regex("^[a-z0-9]{1,10}$", s))])
+    condition     = alltrue([for s in keys(var.stands) : can(regex("^[a-z0-9]{1,10}$", s))])
     error_message = "Логины: только строчные латинские буквы и цифры, до 10 символов."
   }
 }
 
-variable "location" {
-  description = "Регион Azure"
-  type        = string
-  default     = "westeurope"
+variable "web_ports" {
+  description = "Порты приложений и веб-интерфейсов обоих курсов"
+  type        = list(string)
+  default     = ["80", "8080", "5000", "5106", "5200", "3000", "5601", "8000", "8001", "8002", "8003", "8929", "9090", "9093", "18080", "20001"]
+}
+
+variable "advanced" {
+  description = "Ставить инструменты углублённого курса (scripts/install-advanced.sh)"
+  type        = bool
+  default     = true
 }
 
 variable "prefix" {
@@ -56,22 +66,16 @@ variable "allowed_source_cidrs" {
 variable "shutdown_time" {
   description = "Время ежедневного автоотключения (HHMM), пустая строка отключает"
   type        = string
-  default     = "1900"
+  default     = "1430"
 }
 
 variable "shutdown_timezone" {
   description = "Часовой пояс автоотключения (Windows time zone id)"
   type        = string
-  default     = "Russian Standard Time"
+  default     = "UTC"
 }
 
 variable "tags" {
   type    = map(string)
   default = { course = "devops-basic" }
-}
-
-variable "instructor_ssh_public_key" {
-  description = "Открытый SSH-ключ преподавателя: добавляется на все рабочие VM (вход без пароля). Пусто — не добавлять"
-  type        = string
-  default     = ""
 }

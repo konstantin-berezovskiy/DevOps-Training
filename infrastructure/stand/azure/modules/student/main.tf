@@ -54,6 +54,8 @@ resource "azurerm_subnet" "this" {
   resource_group_name  = azurerm_resource_group.stand.name
   virtual_network_name = azurerm_virtual_network.this.name
   address_prefixes     = ["10.10.1.0/24"]
+  # Подсеть приватная: выход в интернет — через NAT Gateway ниже
+  default_outbound_access_enabled = false
 }
 
 resource "azurerm_network_security_group" "this" {
@@ -74,7 +76,7 @@ resource "azurerm_network_security_group" "this" {
     destination_address_prefix = "*"
   }
 
-  # Демонстрация контейнеров (ЛР 1, 3): 80, 8080, 5106, 5200
+  # Приложения и веб-интерфейсы обоих курсов (список — var.web_ports)
   security_rule {
     name                       = "web-from-classroom"
     priority                   = 110
@@ -82,15 +84,61 @@ resource "azurerm_network_security_group" "this" {
     access                     = "Allow"
     protocol                   = "Tcp"
     source_port_range          = "*"
-    destination_port_ranges    = ["80", "8080", "5106", "5200"]
+    destination_port_ranges    = var.web_ports
     source_address_prefixes    = var.allowed_source_cidrs
     destination_address_prefix = "*"
+  }
+
+  # Итоговый тест (порт 8002) для класса, если остальные порты классу закрыты
+  dynamic "security_rule" {
+    for_each = length(var.quiz_source_cidrs) > 0 ? [1] : []
+    content {
+      name                       = "quiz-from-class"
+      priority                   = 120
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Tcp"
+      source_port_range          = "*"
+      destination_port_range     = "8002"
+      source_address_prefixes    = var.quiz_source_cidrs
+      destination_address_prefix = "*"
+    }
   }
 }
 
 resource "azurerm_subnet_network_security_group_association" "this" {
   subnet_id                 = azurerm_subnet.this.id
   network_security_group_id = azurerm_network_security_group.this.id
+}
+
+# Узлам без публичного IP нужен интернет (apt, Docker)
+resource "azurerm_public_ip" "nat" {
+  name                = "${local.base}-nat-ip"
+  location            = var.location
+  resource_group_name = azurerm_resource_group.stand.name
+  allocation_method   = "Static"
+  sku                 = "Standard"
+  tags                = local.tags
+}
+
+resource "azurerm_nat_gateway" "this" {
+  name                    = "${local.base}-nat"
+  location                = var.location
+  resource_group_name     = azurerm_resource_group.stand.name
+  sku_name                = "Standard"
+  idle_timeout_in_minutes = 10
+  tags                    = local.tags
+}
+
+resource "azurerm_nat_gateway_public_ip_association" "this" {
+  nat_gateway_id       = azurerm_nat_gateway.this.id
+  public_ip_address_id = azurerm_public_ip.nat.id
+}
+
+resource "azurerm_subnet_nat_gateway_association" "this" {
+  subnet_id      = azurerm_subnet.this.id
+  nat_gateway_id = azurerm_nat_gateway.this.id
+  depends_on     = [azurerm_nat_gateway_public_ip_association.this]
 }
 
 # --- Рабочая VM ------------------------------------------------------------
@@ -111,7 +159,7 @@ resource "azurerm_network_interface" "ws" {
   tags                = local.tags
 
   ip_configuration {
-    name                          = "ipconfig"
+    name                          = "ipconfig1"
     subnet_id                     = azurerm_subnet.this.id
     private_ip_address_allocation = "Static"
     private_ip_address            = "10.10.1.10"
@@ -125,20 +173,31 @@ locals {
     user     = var.admin_username
   })
 
-  ws_cloud_init = templatefile("${path.module}/templates/workstation.yaml.tftpl", {
-    user        = var.admin_username
-    private_key = tls_private_key.ansible.private_key_openssh
-    public_key  = tls_private_key.ansible.public_key_openssh
-    inventory   = local.inventory
-    script      = var.workstation_script
-    lab_rg      = azurerm_resource_group.lab.name
-    node_ips    = local.node_ips
-  })
+  hosts = join("", [for i, ip in local.node_ips : "${ip} node${i + 1}\n"])
 
-  node_cloud_init = templatefile("${path.module}/templates/node.yaml.tftpl", {
-    user   = var.admin_username
-    script = var.node_script
-  })
+  # Общие с Bicep шаблоны cloud-init: метки @@ИМЯ@@
+  ws_values = {
+    USER                   = var.admin_username
+    PRIVATE_KEY_B64        = base64encode(tls_private_key.ansible.private_key_openssh)
+    PUBLIC_KEY_B64         = base64encode(tls_private_key.ansible.public_key_openssh)
+    INVENTORY_B64          = base64encode(local.inventory)
+    HOSTS_B64              = base64encode(local.hosts)
+    LAB_RG                 = azurerm_resource_group.lab.name
+    SUBSCRIPTION_ID        = var.subscription_id
+    PUBLIC_IP              = azurerm_public_ip.ws.ip_address
+    WORKSTATION_SCRIPT_B64 = filebase64("${var.stand_dir}/scripts/install-workstation.sh")
+    ADVANCED_SCRIPT_B64    = filebase64("${var.stand_dir}/scripts/install-advanced.sh")
+    ADVANCED_NODES_B64     = filebase64("${var.stand_dir}/scripts/advanced-nodes.yml")
+    ADVANCED               = tostring(var.advanced)
+  }
+  # split по @@ даёт по очереди текст и имена меток
+  ws_parts      = split("@@", file("${var.stand_dir}/cloud-init/workstation.yaml"))
+  ws_cloud_init = join("", [for i, part in local.ws_parts : i % 2 == 1 ? local.ws_values[part] : part])
+
+  node_cloud_init = replace(
+    replace(file("${var.stand_dir}/cloud-init/node.yaml"), "@@USER@@", var.admin_username),
+    "@@NODE_SCRIPT_B64@@", filebase64("${var.stand_dir}/scripts/install-node.sh")
+  )
 }
 
 resource "azurerm_linux_virtual_machine" "ws" {
@@ -160,7 +219,7 @@ resource "azurerm_linux_virtual_machine" "ws" {
   }
 
   dynamic "admin_ssh_key" {
-    for_each = var.instructor_key == "" ? [] : [var.instructor_key]
+    for_each = toset(var.instructor_keys)
     content {
       username   = var.admin_username
       public_key = admin_ssh_key.value
@@ -183,6 +242,8 @@ resource "azurerm_linux_virtual_machine" "ws" {
     sku       = local.image.sku
     version   = local.image.version
   }
+
+  depends_on = [azurerm_subnet_nat_gateway_association.this, azurerm_subnet_network_security_group_association.this]
 }
 
 # Рабочая VM может управлять песочницей: az login --identity / ARM_USE_MSI=true
@@ -201,7 +262,7 @@ resource "azurerm_network_interface" "node" {
   tags                = local.tags
 
   ip_configuration {
-    name                          = "ipconfig"
+    name                          = "ipconfig1"
     subnet_id                     = azurerm_subnet.this.id
     private_ip_address_allocation = "Static"
     private_ip_address            = local.node_ips[count.index]
@@ -236,6 +297,8 @@ resource "azurerm_linux_virtual_machine" "node" {
     sku       = local.image.sku
     version   = local.image.version
   }
+
+  depends_on = [azurerm_subnet_nat_gateway_association.this, azurerm_subnet_network_security_group_association.this]
 }
 
 # --- Автоотключение на ночь ------------------------------------------------
